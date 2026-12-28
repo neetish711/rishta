@@ -1,0 +1,83 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import bcrypt from "bcryptjs";
+import { db } from "@/lib/db";
+import { RoleType } from "@prisma/client";
+import { createAuditLog } from "@/lib/permissions";
+
+const schema = z.object({
+  name: z.string().min(2).max(100),
+  email: z.string().email(),
+  phone: z.string().optional(),
+  password: z.string().min(8),
+  registrationAs: z.enum(["INDIVIDUAL", "MATCHMAKER", "FAMILY_REPRESENTATIVE"]),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const data = schema.parse(body);
+
+    const existing = await db.user.findUnique({
+      where: { email: data.email.toLowerCase() },
+    });
+
+    if (existing) {
+      return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
+    }
+
+    const passwordHash = await bcrypt.hash(data.password, 12);
+
+    const user = await db.user.create({
+      data: {
+        email: data.email.toLowerCase(),
+        name: data.name,
+        phone: data.phone,
+        passwordHash,
+      },
+    });
+
+    // Assign the requested role
+    const roleMap: Record<string, RoleType> = {
+      INDIVIDUAL: RoleType.INDIVIDUAL,
+      MATCHMAKER: RoleType.MATCHMAKER,
+      FAMILY_REPRESENTATIVE: RoleType.FAMILY_REPRESENTATIVE,
+    };
+
+    await db.userRole.create({
+      data: {
+        userId: user.id,
+        role: roleMap[data.registrationAs],
+        grantedBy: user.id,
+      },
+    });
+
+    // If matchmaker, create a placeholder matchmaker profile
+    if (data.registrationAs === "MATCHMAKER") {
+      await db.matchmakerProfile.create({
+        data: {
+          userId: user.id,
+          displayName: data.name,
+          status: "PENDING_REVIEW",
+        },
+      });
+    }
+
+    await createAuditLog({
+      userId: user.id,
+      action: "USER_REGISTERED",
+      entityType: "User",
+      entityId: user.id,
+      newValues: { email: user.email, role: data.registrationAs },
+      ipAddress: req.headers.get("x-forwarded-for") ?? undefined,
+    });
+
+    return NextResponse.json({ success: true, userId: user.id }, { status: 201 });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: "Invalid input", details: error.errors }, { status: 400 });
+    }
+    console.error("[REGISTER]", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
