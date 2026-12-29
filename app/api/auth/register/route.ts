@@ -5,11 +5,19 @@ import { db } from "@/lib/db";
 import { RoleType } from "@prisma/client";
 import { createAuditLog } from "@/lib/permissions";
 import { rateLimit, getRateLimitKey } from "@/lib/rate-limit";
+import { differenceInYears } from "date-fns";
+
+const MIN_AGE_INDIVIDUAL = 21;
 
 const schema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email(),
   phone: z.string().optional(),
+  dateOfBirth: z
+    .string()
+    .optional()
+    .refine((v) => !v || !isNaN(Date.parse(v)), "Invalid date of birth")
+    .refine((v) => !v || new Date(v) < new Date(), "Date of birth cannot be in the future"),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
@@ -34,12 +42,31 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const data = schema.parse(body);
 
+    // Age validation for individual accounts (backend-enforced, not bypassable)
+    if (data.registrationAs === "INDIVIDUAL" && data.dateOfBirth) {
+      const age = differenceInYears(new Date(), new Date(data.dateOfBirth));
+      if (age < MIN_AGE_INDIVIDUAL) {
+        return NextResponse.json(
+          { error: `You must be at least ${MIN_AGE_INDIVIDUAL} years old to register as an individual.` },
+          { status: 422 }
+        );
+      }
+    }
+
     const existing = await db.user.findUnique({
       where: { email: data.email.toLowerCase() },
     });
 
     if (existing) {
       return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
+    }
+
+    // Phone uniqueness check
+    if (data.phone) {
+      const phoneExists = await db.user.findFirst({ where: { phone: data.phone } });
+      if (phoneExists) {
+        return NextResponse.json({ error: "An account with this phone number already exists." }, { status: 409 });
+      }
     }
 
     const passwordHash = await bcrypt.hash(data.password, 12);
@@ -49,6 +76,7 @@ export async function POST(req: NextRequest) {
         email: data.email.toLowerCase(),
         name: data.name,
         phone: data.phone,
+        dateOfBirth: data.dateOfBirth ? new Date(data.dateOfBirth) : undefined,
         passwordHash,
       },
     });

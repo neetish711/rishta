@@ -12,7 +12,8 @@ import {
   Heart, LayoutDashboard, User, Users, Search, MessageSquare,
   Bell, Settings, LogOut, Award, Layers, Shield,
   ChevronLeft, ChevronRight, Bookmark, CreditCard,
-  FileText, AlertTriangle, Building2, Activity, SlidersHorizontal
+  FileText, AlertTriangle, Building2, Activity, SlidersHorizontal,
+  Briefcase, ClipboardList, Eye, DollarSign
 } from "lucide-react";
 
 const navItems = [
@@ -23,6 +24,9 @@ const navItems = [
   { href: "/dashboard/introductions", label: "Introductions", icon: Heart, exact: true },
   { href: "/dashboard/messages", label: "Messages", icon: MessageSquare, exact: false },
   { href: "/dashboard/community", label: "Community", icon: Users, exact: false },
+  { href: "/dashboard/matchmakers", label: "Find Matchmakers", icon: Briefcase, exact: false },
+  { href: "/dashboard/matchmaking-requests", label: "My Requests", icon: ClipboardList, exact: false },
+  { href: "/dashboard/biodata", label: "Biodata", icon: FileText, exact: false },
   { href: "/dashboard/notifications", label: "Notifications", icon: Bell, exact: false },
   { href: "/dashboard/subscription", label: "Subscription", icon: CreditCard, exact: false },
 ];
@@ -38,6 +42,9 @@ const adminItems = [
   { href: "/dashboard/admin/users", label: "Users", icon: Users },
   { href: "/dashboard/admin/profiles", label: "Profiles", icon: FileText },
   { href: "/dashboard/admin/matchmakers", label: "Matchmakers", icon: Award },
+  { href: "/dashboard/admin/kyc", label: "KYC Review", icon: Eye },
+  { href: "/dashboard/admin/commission", label: "Commission", icon: DollarSign },
+  { href: "/dashboard/admin/payouts", label: "Payouts", icon: CreditCard },
   { href: "/dashboard/admin/reports", label: "Reports", icon: AlertTriangle },
   { href: "/dashboard/admin/communities", label: "Communities", icon: Building2 },
   { href: "/dashboard/admin/introductions", label: "Introductions", icon: Heart },

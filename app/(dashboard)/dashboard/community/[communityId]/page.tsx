@@ -5,8 +5,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft, Users, CheckCircle2, MapPin, Globe, Shield } from "lucide-react";
+import { ChevronLeft, Users, CheckCircle2, MapPin, Globe, Shield, Plus } from "lucide-react";
 import { JoinCommunityButton } from "@/components/community/join-community-button";
+import { PostFeed } from "@/components/community/post-feed";
 
 type Props = { params: Promise<{ communityId: string }> };
 
@@ -28,6 +29,35 @@ export default async function CommunityDetailPage({ params }: Props) {
   const myMembership = await db.communityMembership.findUnique({
     where: { communityId_userId: { communityId, userId: session.user.id } },
   });
+
+  const isAdmin = !!(await db.communityAdmin.findUnique({
+    where: { communityId_userId: { communityId, userId: session.user.id } },
+  }));
+
+  const isMember = myMembership?.status === "APPROVED";
+
+  // Load initial posts server-side for fast first paint
+  const initialPostsData = await db.communityPost.findMany({
+    where: {
+      communityId,
+      isDeleted: false,
+      ...(isMember ? {} : { visibility: "EVERYONE" }),
+    },
+    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+    take: 20,
+    include: {
+      author: { select: { id: true, name: true, image: true } },
+      _count: { select: { comments: { where: { isDeleted: false } }, reactions: true } },
+      reactions: { where: { userId: session.user.id }, select: { type: true } },
+    },
+  });
+
+  // Serialise dates → strings for client component
+  const initialPosts = initialPostsData.map((p) => ({
+    ...p,
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
+  }));
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -103,6 +133,17 @@ export default async function CommunityDetailPage({ params }: Props) {
           </CardContent>
         </Card>
       )}
+
+      <div>
+        <h2 className="text-base font-semibold mb-3">Community Posts</h2>
+        <PostFeed
+          communityId={communityId}
+          initialPosts={initialPosts as never}
+          currentUserId={session.user.id}
+          isAdmin={isAdmin}
+          isMember={isMember}
+        />
+      </div>
     </div>
   );
 }

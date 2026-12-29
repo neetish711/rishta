@@ -19,6 +19,7 @@ const schema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Please enter a valid email address"),
   phone: z.string().optional(),
+  dateOfBirth: z.string().optional().refine((v) => !v || !isNaN(Date.parse(v)), "Invalid date"),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters")
@@ -120,6 +121,13 @@ export default function RegisterPage() {
             <div className="space-y-2">
               <Label htmlFor="phone">Mobile number <span className="text-muted-foreground">(optional)</span></Label>
               <Input id="phone" type="tel" placeholder="+91 98765 43210" {...register("phone")} />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="dateOfBirth">Date of birth <span className="text-muted-foreground">(optional)</span></Label>
+              <Input id="dateOfBirth" type="date" max={new Date().toISOString().split("T")[0]} {...register("dateOfBirth")} />
+              {errors.dateOfBirth && <p className="text-xs text-destructive">{errors.dateOfBirth.message}</p>}
+              <p className="text-xs text-muted-foreground">Individual accounts require age 21+. Verified at profile creation.</p>
             </div>
 
             <div className="space-y-2">

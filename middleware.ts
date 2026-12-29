@@ -1,12 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import NextAuth from "next-auth";
+import { authConfig } from "@/lib/auth.config";
+import { NextResponse } from "next/server";
 
-/**
- * Next.js middleware: handles authentication redirects.
- * Rate limiting for specific endpoints is handled inside each route
- * using lib/rate-limit.ts, since middleware runs in Edge runtime
- * which doesn't support Node.js module imports.
- */
+// Use a lightweight NextAuth instance with no DB adapter for the Edge runtime.
+// The full auth (with Prisma) is used only in API routes and server components.
+const { auth } = NextAuth(authConfig);
+
 export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isAuthenticated = !!req.auth;

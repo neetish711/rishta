@@ -1,6 +1,6 @@
 // ============================================================
-// RISHTA — Matrimonial Matchmaking Platform
-// Database Schema
+// RISHTA — Community-Driven Matrimonial & Matchmaking Ecosystem
+// Database Schema — Phase 1–6 Complete
 // ============================================================
 
 generator client {
@@ -25,6 +25,7 @@ model User {
   phone         String?
   phoneVerified DateTime?
   image         String?
+  dateOfBirth   DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   lastLoginAt   DateTime?
@@ -84,6 +85,17 @@ model User {
 
   // Interests expressed
   interestsSent         Interest[]              @relation("InterestFrom")
+
+  // Community posts and interactions
+  communityPosts        CommunityPost[]
+  postComments          PostComment[]
+  postReactions         PostReaction[]
+
+  // Matchmaking as customer
+  matchmakingRequests   MatchmakingRequest[]    @relation("CustomerRequests")
+
+  // Reviews given as customer
+  reviewsGiven          MatchmakerReview[]      @relation("ReviewGiver")
 
   @@index([email])
   @@index([phone])
@@ -152,34 +164,101 @@ model UserRole {
 }
 
 // ============================================================
+// MASTER DATA / LOOKUP TABLES
+// ============================================================
+
+model LookupCategory {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  name        String
+  description String?
+  isActive    Boolean       @default(true)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+
+  values      LookupValue[]
+
+  @@index([code])
+}
+
+model LookupValue {
+  id          String   @id @default(cuid())
+  categoryId  String
+  code        String
+  label       String
+  parentCode  String?
+  metadata    String?
+  isActive    Boolean  @default(true)
+  isCustom    Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  submittedBy String?
+  approvedBy  String?
+  createdAt   DateTime @default(now())
+
+  category LookupCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, code])
+  @@index([categoryId])
+  @@index([parentCode])
+}
+
+// ============================================================
 // COMMUNITIES
 // ============================================================
 
+enum CommunityCategory {
+  CASTE_BASED
+  RELIGION_BASED
+  REGIONAL
+  PROFESSIONAL
+  CITY_BASED
+  CULTURAL
+  INTEREST_BASED
+  FAMILY_SOCIAL
+  OTHER
+}
+
+enum CommunityPrivacy {
+  PUBLIC
+  PRIVATE
+  INVITE_ONLY
+}
+
 model Community {
-  id              String   @id @default(cuid())
+  id              String            @id @default(cuid())
   name            String
-  slug            String   @unique
+  slug            String            @unique
   description     String?
+  category        CommunityCategory @default(OTHER)
+  privacy         CommunityPrivacy  @default(PUBLIC)
   region          String?
-  country         String   @default("IN")
+  country         String            @default("IN")
   logoUrl         String?
   bannerUrl       String?
-  isActive        Boolean  @default(true)
-  isVerified      Boolean  @default(false)
+  coverUrl        String?
+  isActive        Boolean           @default(true)
+  isVerified      Boolean           @default(false)
   verifiedAt      DateTime?
-  membershipType  String   @default("OPEN")
+  membershipType  String            @default("OPEN")
   rules           String?
+  guidelines      String?
   website         String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  contactEmail    String?
+  createdBy       String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   // Relations
   admins          CommunityAdmin[]
   memberships     CommunityMembership[]
   profiles        MatrimonialProfile[]
+  posts           CommunityPost[]
+  invitations     CommunityInvitation[]
 
   @@index([slug])
   @@index([region])
+  @@index([category])
+  @@index([privacy])
 }
 
 model CommunityAdmin {
@@ -218,6 +297,106 @@ model CommunityMembership {
   @@unique([communityId, userId])
   @@index([communityId])
   @@index([userId])
+}
+
+// ============================================================
+// COMMUNITY FEED
+// ============================================================
+
+enum PostType {
+  TEXT
+  IMAGE
+  ANNOUNCEMENT
+  MATRIMONIAL_REQUIREMENT
+  MATCHMAKING_REQUEST
+  DISCUSSION
+}
+
+enum PostVisibility {
+  EVERYONE
+  COMMUNITY_MEMBERS
+  APPROVED_MEMBERS
+}
+
+model CommunityPost {
+  id          String         @id @default(cuid())
+  communityId String
+  authorId    String
+  type        PostType       @default(TEXT)
+  content     String
+  imageUrls   String?
+  visibility  PostVisibility @default(COMMUNITY_MEMBERS)
+  isPinned    Boolean        @default(false)
+  isDeleted   Boolean        @default(false)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  community Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User         @relation(fields: [authorId], references: [id])
+  comments  PostComment[]
+  reactions PostReaction[]
+
+  @@index([communityId])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model PostComment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  parentId  String?
+  content   String
+  isDeleted Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  post    CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id])
+  parent  PostComment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies PostComment[] @relation("CommentReplies")
+
+  @@index([postId])
+  @@index([authorId])
+}
+
+enum ReactionType {
+  LIKE
+  LOVE
+  SUPPORT
+  INSIGHTFUL
+}
+
+model PostReaction {
+  id        String       @id @default(cuid())
+  postId    String
+  userId    String
+  type      ReactionType @default(LIKE)
+  createdAt DateTime     @default(now())
+
+  post CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User          @relation(fields: [userId], references: [id])
+
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model CommunityInvitation {
+  id            String   @id @default(cuid())
+  communityId   String
+  invitedBy     String
+  invitedEmail  String?
+  invitedUserId String?
+  token         String   @unique
+  status        String   @default("PENDING")
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@index([communityId])
+  @@index([token])
+  @@index([invitedEmail])
 }
 
 // ============================================================
@@ -282,7 +461,7 @@ model MatrimonialProfile {
   subCaste         String?
   gotra            String?
   motherTongue     String?
-  languages        String?       // JSON array stored as string
+  languages        String?
 
   // Family background
   fatherName       String?
@@ -290,13 +469,13 @@ model MatrimonialProfile {
   motherName       String?
   motherOccupation String?
   siblings         String?
-  familyType       String?       // NUCLEAR, JOINT, EXTENDED
-  familyStatus     String?       // MIDDLE_CLASS, UPPER_MIDDLE, AFFLUENT
+  familyType       String?
+  familyStatus     String?
 
   // Lifestyle
-  diet             String?       // VEG, NON_VEG, JAIN, VEGAN
-  smoking          String?       // NO, OCCASIONALLY, YES
-  drinking         String?       // NO, OCCASIONALLY, YES
+  diet             String?
+  smoking          String?
+  drinking         String?
 
   // Profile content
   aboutMe          String?
@@ -340,6 +519,9 @@ model MatrimonialProfile {
   matchScores      MatchScore[]  @relation("MatchProfile")
   matchedWith      MatchScore[]  @relation("MatchedWith")
 
+  fieldVisibilities ProfileFieldVisibility[]
+  biodataExports    BiodataExport[]
+
   @@index([ownerId])
   @@index([communityId])
   @@index([status])
@@ -359,6 +541,30 @@ model ProfilePhoto {
 
   profile MatrimonialProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
+  @@index([profileId])
+}
+
+// ============================================================
+// PROFILE FIELD-LEVEL PRIVACY
+// ============================================================
+
+enum VisibilityLevel {
+  EVERYONE
+  COMMUNITY_MEMBERS
+  VERIFIED_MATCHMAKERS
+  NOBODY
+}
+
+model ProfileFieldVisibility {
+  id         String          @id @default(cuid())
+  profileId  String
+  fieldName  String
+  visibility VisibilityLevel @default(EVERYONE)
+  updatedAt  DateTime        @updatedAt
+
+  profile MatrimonialProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, fieldName])
   @@index([profileId])
 }
 
@@ -430,7 +636,7 @@ model ConsentRecord {
 }
 
 // ============================================================
-// MATCHMAKER PROFILES
+// MATCHMAKER PROFILES & KYC
 // ============================================================
 
 enum MatchmakerStatus {
@@ -440,21 +646,45 @@ enum MatchmakerStatus {
   REJECTED
 }
 
+enum KYCDocumentType {
+  AADHAAR
+  PAN_CARD
+  PASSPORT
+  VOTER_ID
+  DRIVING_LICENSE
+  BANK_STATEMENT
+  PROFESSIONAL_CERTIFICATE
+  OTHER
+}
+
+enum KYCStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
 model MatchmakerProfile {
-  id              String          @id @default(cuid())
-  userId          String          @unique
-  businessName    String?
-  displayName     String
-  bio             String?
-  experience      String?
-  serviceAreas    String?         // JSON: list of states/regions
-  specializations String?         // JSON: communities/religions
-  languages       String?         // JSON: list
-  photoUrl        String?
-  status          MatchmakerStatus @default(PENDING_REVIEW)
-  isVerified      Boolean         @default(false)
-  verifiedAt      DateTime?
-  verifiedBy      String?
+  id                      String           @id @default(cuid())
+  userId                  String           @unique
+  businessName            String?
+  displayName             String
+  bio                     String?
+  experience              String?
+  yearsOfExperience       Int?
+  serviceAreas            String?
+  specializations         String?
+  languages               String?
+  photoUrl                String?
+  status                  MatchmakerStatus @default(PENDING_REVIEW)
+  isVerified              Boolean          @default(false)
+  verifiedAt              DateTime?
+  verifiedBy              String?
+  serviceStartingPriceInr Int?
+  averageRating           Float?
+  totalReviews            Int              @default(0)
+  totalCompletedRequests  Int              @default(0)
 
   // Contact (shown only after trust threshold)
   phone           String?
@@ -466,10 +696,16 @@ model MatchmakerProfile {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  user                User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  collaborationsSent  CollaborationRequest[]  @relation("CollaborationRequester")
-  collaborationsReceived CollaborationRequest[] @relation("CollaborationReceiver")
-  matchmakerNotes     MatchmakerNote[]
+  user                   User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collaborationsSent     CollaborationRequest[]   @relation("CollaborationRequester")
+  collaborationsReceived CollaborationRequest[]   @relation("CollaborationReceiver")
+  matchmakerNotes        MatchmakerNote[]
+  kycDocuments           MatchmakerKYCDocument[]
+  serviceAreasList       MatchmakerServiceArea[]
+  services               MatchmakerService[]
+  requests               MatchmakingRequest[]     @relation("MatchmakerRequests")
+  reviews                MatchmakerReview[]
+  payouts                MatchmakerPayout[]
 
   @@index([userId])
   @@index([status])
@@ -489,6 +725,194 @@ model MatchmakerNote {
   @@index([matchmakerId])
 }
 
+model MatchmakerKYCDocument {
+  id           String          @id @default(cuid())
+  matchmakerId String
+  type         KYCDocumentType
+  documentUrl  String
+  storagePath  String?
+  status       KYCStatus       @default(PENDING)
+  submittedAt  DateTime        @default(now())
+  reviewedAt   DateTime?
+  reviewedBy   String?
+  note         String?
+  expiresAt    DateTime?
+
+  matchmaker MatchmakerProfile @relation(fields: [matchmakerId], references: [id], onDelete: Cascade)
+
+  @@index([matchmakerId])
+  @@index([status])
+}
+
+model MatchmakerServiceArea {
+  id           String   @id @default(cuid())
+  matchmakerId String
+  country      String   @default("IN")
+  state        String?
+  district     String?
+  city         String?
+  createdAt    DateTime @default(now())
+
+  matchmaker MatchmakerProfile @relation(fields: [matchmakerId], references: [id], onDelete: Cascade)
+
+  @@index([matchmakerId])
+  @@index([state])
+  @@index([city])
+}
+
+model MatchmakerService {
+  id           String   @id @default(cuid())
+  matchmakerId String
+  title        String
+  description  String?
+  priceInr     Int
+  durationDays Int?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  matchmaker MatchmakerProfile  @relation(fields: [matchmakerId], references: [id], onDelete: Cascade)
+  requests   MatchmakingRequest[]
+
+  @@index([matchmakerId])
+}
+
+// ============================================================
+// MATCHMAKING REQUEST WORKFLOW
+// ============================================================
+
+enum MatchmakingRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  PAYMENT_PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  DISPUTED
+  REFUNDED
+}
+
+model MatchmakingRequest {
+  id               String                   @id @default(cuid())
+  customerId       String
+  matchmakerId     String
+  serviceId        String?
+  status           MatchmakingRequestStatus @default(PENDING)
+  message          String?
+  responseNote     String?
+  priceInr         Int?
+  acceptedAt       DateTime?
+  rejectedAt       DateTime?
+  paymentAt        DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  cancelledAt      DateTime?
+  cancellationReason String?
+  disputeReason    String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  customer   User              @relation("CustomerRequests", fields: [customerId], references: [id])
+  matchmaker MatchmakerProfile @relation("MatchmakerRequests", fields: [matchmakerId], references: [id])
+  service    MatchmakerService? @relation(fields: [serviceId], references: [id])
+
+  transaction MatchmakingTransaction?
+  review      MatchmakerReview?
+
+  @@index([customerId])
+  @@index([matchmakerId])
+  @@index([status])
+}
+
+// ============================================================
+// MATCHMAKER REVIEWS
+// ============================================================
+
+model MatchmakerReview {
+  id           String   @id @default(cuid())
+  requestId    String   @unique
+  matchmakerId String
+  customerId   String
+  rating       Int
+  review       String?
+  isVerified   Boolean  @default(true)
+  isHidden     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  request    MatchmakingRequest @relation(fields: [requestId], references: [id])
+  matchmaker MatchmakerProfile  @relation(fields: [matchmakerId], references: [id])
+  customer   User               @relation("ReviewGiver", fields: [customerId], references: [id])
+
+  @@index([matchmakerId])
+  @@index([customerId])
+}
+
+// ============================================================
+// MONETIZATION — COMMISSIONS, TRANSACTIONS, PAYOUTS
+// ============================================================
+
+model PlatformCommissionConfig {
+  id            String   @id @default(cuid())
+  rate          Float
+  minAmountInr  Int
+  isActive      Boolean  @default(true)
+  effectiveFrom DateTime @default(now())
+  createdBy     String
+  note          String?
+  createdAt     DateTime @default(now())
+
+  @@index([isActive])
+}
+
+model MatchmakingTransaction {
+  id              String   @id @default(cuid())
+  requestId       String   @unique
+  customerId      String
+  matchmakerId    String
+  grossAmountInr  Int
+  commissionRate  Float
+  commissionInr   Int
+  netAmountInr    Int
+  paymentProvider String   @default("razorpay")
+  paymentRef      String?
+  razorpayOrderId String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  webhookVerified Boolean  @default(false)
+  paymentStatus   String   @default("PENDING")
+  paidAt          DateTime?
+  refundedAt      DateTime?
+  refundReason    String?
+  payoutId        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  request MatchmakingRequest @relation(fields: [requestId], references: [id])
+
+  @@index([requestId])
+  @@index([customerId])
+  @@index([matchmakerId])
+}
+
+model MatchmakerPayout {
+  id           String   @id @default(cuid())
+  matchmakerId String
+  amountInr    Int
+  status       String   @default("PENDING")
+  reference    String?
+  note         String?
+  processedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  matchmaker MatchmakerProfile @relation(fields: [matchmakerId], references: [id])
+
+  @@index([matchmakerId])
+  @@index([status])
+}
+
 // ============================================================
 // MATCH PREFERENCES & RECOMMENDATIONS
 // ============================================================
@@ -500,17 +924,17 @@ model MatchPreference {
   ageMax        Int?
   heightMinCm   Int?
   heightMaxCm   Int?
-  locations     String?  // JSON: preferred states/countries
-  education     String?  // JSON: minimum education
-  occupations   String?  // JSON: preferred occupations
-  communities   String?  // JSON: preferred communities
-  castes        String?  // JSON: preferred castes (optional)
+  locations     String?
+  education     String?
+  occupations   String?
+  communities   String?
+  castes        String?
   religion      String?
-  diet          String?  // JSON: preferred diet options
-  smoking       String?  // YES, NO, DOESNT_MATTER
-  drinking      String?  // YES, NO, DOESNT_MATTER
-  maritalStatus String?  // JSON: acceptable statuses
-  languages     String?  // JSON: preferred mother tongues
+  diet          String?
+  smoking       String?
+  drinking      String?
+  maritalStatus String?
+  languages     String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -522,7 +946,7 @@ model MatchScore {
   profileId   String
   matchedId   String
   score       Float
-  breakdown   String?  // JSON: score breakdown by dimension
+  breakdown   String?
   computedAt  DateTime @default(now())
 
   profile  MatrimonialProfile @relation("MatchProfile", fields: [profileId], references: [id], onDelete: Cascade)
@@ -552,7 +976,7 @@ model Interest {
   fromUserId  String
   toProfileId String
   message     String?
-  status      String   @default("PENDING")  // PENDING, ACCEPTED, DECLINED
+  status      String   @default("PENDING")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -649,8 +1073,8 @@ model CollaborationRequest {
 
 model Conversation {
   id           String   @id @default(cuid())
-  type         String   @default("DIRECT")  // DIRECT, INTRODUCTION, SUPPORT
-  referenceId  String?  // intro ID or other entity reference
+  type         String   @default("DIRECT")
+  referenceId  String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   lastMessageAt DateTime?
@@ -712,6 +1136,16 @@ enum NotificationType {
   MESSAGE_RECEIVED
   SYSTEM
   SUBSCRIPTION
+  COMMUNITY_INVITATION
+  COMMUNITY_APPROVED
+  COMMUNITY_POST
+  MATCHMAKING_REQUEST
+  MATCHMAKING_ACCEPTED
+  MATCHMAKING_COMPLETED
+  REVIEW_RECEIVED
+  PAYOUT_PROCESSED
+  KYC_STATUS_UPDATED
+  BIODATA_SHARED
 }
 
 model Notification {
@@ -720,7 +1154,7 @@ model Notification {
   type       NotificationType
   title      String
   body       String
-  data       String?          // JSON: extra context
+  data       String?
   isRead     Boolean          @default(false)
   readAt     DateTime?
   createdAt  DateTime         @default(now())
@@ -748,7 +1182,7 @@ enum VerificationStatus {
 model ProfileVerification {
   id          String             @id @default(cuid())
   profileId   String
-  type        String             // IDENTITY, EDUCATION, EMPLOYMENT, ADDRESS
+  type        String
   documentUrl String?
   storagePath String?
   status      VerificationStatus @default(PENDING)
@@ -762,6 +1196,44 @@ model ProfileVerification {
 
   @@index([profileId])
   @@index([status])
+}
+
+// ============================================================
+// BIODATA
+// ============================================================
+
+model BiodataTemplate {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  previewUrl  String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  exports BiodataExport[]
+
+  @@index([code])
+}
+
+model BiodataExport {
+  id              String   @id @default(cuid())
+  profileId       String
+  templateId      String
+  includedFields  String
+  shareToken      String?  @unique
+  shareExpiry     DateTime?
+  pdfUrl          String?
+  pdfStoragePath  String?
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime?
+
+  profile  MatrimonialProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  template BiodataTemplate    @relation(fields: [templateId], references: [id])
+
+  @@index([profileId])
+  @@index([shareToken])
 }
 
 // ============================================================
@@ -782,11 +1254,11 @@ model Plan {
   id              String   @id @default(cuid())
   name            String
   type            PlanType
-  priceInr        Int      // in paise
+  priceInr        Int
   durationDays    Int
   maxProfiles     Int?
   maxIntroductions Int?
-  features        String   // JSON: list of feature keys
+  features        String
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -835,10 +1307,14 @@ model Payment {
   id               String        @id @default(cuid())
   userId           String
   subscriptionId   String?
-  amountInr        Int           // in paise
+  amountInr        Int
   currency         String        @default("INR")
   provider         String        @default("demo")
   providerRef      String?
+  razorpayOrderId  String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  webhookVerified  Boolean       @default(false)
   status           PaymentStatus @default(PENDING)
   paidAt           DateTime?
   failedAt         DateTime?
@@ -919,8 +1395,8 @@ model AuditLog {
   action     String
   entityType String
   entityId   String
-  oldValues  String?  // JSON
-  newValues  String?  // JSON
+  oldValues  String?
+  newValues  String?
   ipAddress  String?
   userAgent  String?
   createdAt  DateTime @default(now())

@@ -3,10 +3,18 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createAuditLog } from "@/lib/permissions";
 import { z } from "zod";
+import { differenceInYears } from "date-fns";
+
+const MIN_AGE = 21;
 
 const createProfileSchema = z.object({
   displayName: z.string().min(2).max(100),
-  dateOfBirth: z.string().refine((v) => !isNaN(Date.parse(v)), "Invalid date"),
+  dateOfBirth: z.string().refine((v) => {
+    if (isNaN(Date.parse(v))) return false;
+    const dob = new Date(v);
+    if (dob > new Date()) return false;
+    return true;
+  }, "Invalid date of birth"),
   gender: z.enum(["MALE", "FEMALE", "OTHER"]),
   nativePlace: z.string().optional(),
   nativeDistrict: z.string().optional(),
@@ -45,6 +53,16 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const data = createProfileSchema.parse(body);
+
+  // Backend age validation — cannot be bypassed via API
+  const dob = new Date(data.dateOfBirth);
+  const age = differenceInYears(new Date(), dob);
+  if (age < MIN_AGE) {
+    return NextResponse.json(
+      { error: `You must be at least ${MIN_AGE} years old to create a matrimonial profile.` },
+      { status: 422 }
+    );
+  }
 
   const existing = await db.matrimonialProfile.findFirst({
     where: { ownerId: session.user.id },

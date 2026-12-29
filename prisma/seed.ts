@@ -4,7 +4,11 @@
  * NEVER use this in production. All data is clearly marked as SAMPLE.
  */
 
-import { PrismaClient, RoleType, Gender, MaritalStatus, ProfileStatus, MatchmakerStatus, MembershipStatus, PlanType } from "@prisma/client";
+import {
+  PrismaClient, RoleType, Gender, MaritalStatus, ProfileStatus,
+  MatchmakerStatus, MembershipStatus, PlanType,
+  CommunityCategory, CommunityPrivacy,
+} from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const db = new PrismaClient();
@@ -27,6 +31,7 @@ async function main() {
       name: "Platform Admin",
       passwordHash,
       emailVerified: new Date(),
+      dateOfBirth: new Date("1980-01-01"),
     },
   });
   await db.userRole.upsert({
@@ -47,6 +52,7 @@ async function main() {
       phone: "+919876543210",
       passwordHash,
       emailVerified: new Date(),
+      dateOfBirth: new Date("1975-04-10"),
     },
   });
   await db.userRole.upsert({
@@ -54,7 +60,7 @@ async function main() {
     update: {},
     create: { userId: matchmaker1.id, role: RoleType.MATCHMAKER },
   });
-  await db.matchmakerProfile.upsert({
+  const mm1Profile = await db.matchmakerProfile.upsert({
     where: { userId: matchmaker1.id },
     update: {},
     create: {
@@ -63,12 +69,17 @@ async function main() {
       businessName: "Sharma Rishta Seva",
       bio: "15 years of experience facilitating matrimonial matches for Himachali families across India and abroad. Specialised in Kangra and Shimla communities.",
       experience: "15 years",
+      yearsOfExperience: 15,
       serviceAreas: JSON.stringify(["Himachal Pradesh", "Delhi NCR", "Punjab"]),
       specializations: JSON.stringify(["Himachali", "Kangra", "Shimla"]),
       languages: JSON.stringify(["Hindi", "Pahari", "English"]),
       status: MatchmakerStatus.ACTIVE,
       isVerified: true,
       verifiedAt: new Date(),
+      serviceStartingPriceInr: 500000,
+      averageRating: 4.7,
+      totalReviews: 23,
+      totalCompletedRequests: 48,
     },
   });
 
@@ -81,6 +92,7 @@ async function main() {
       phone: "+919876543211",
       passwordHash,
       emailVerified: new Date(),
+      dateOfBirth: new Date("1978-09-20"),
     },
   });
   await db.userRole.upsert({
@@ -88,7 +100,7 @@ async function main() {
     update: {},
     create: { userId: matchmaker2.id, role: RoleType.MATCHMAKER },
   });
-  await db.matchmakerProfile.upsert({
+  const mm2Profile = await db.matchmakerProfile.upsert({
     where: { userId: matchmaker2.id },
     update: {},
     create: {
@@ -97,14 +109,77 @@ async function main() {
       businessName: "Thakur Vivah Seva",
       bio: "Specialised in Mandi and Kullu community matches. 10 years experience, over 200 successful introductions.",
       experience: "10 years",
+      yearsOfExperience: 10,
       serviceAreas: JSON.stringify(["Himachal Pradesh", "Mumbai", "Chandigarh"]),
       specializations: JSON.stringify(["Himachali", "Mandi", "Kullu"]),
       languages: JSON.stringify(["Hindi", "Pahari"]),
       status: MatchmakerStatus.ACTIVE,
       isVerified: true,
       verifiedAt: new Date(),
+      serviceStartingPriceInr: 350000,
+      averageRating: 4.4,
+      totalReviews: 15,
+      totalCompletedRequests: 31,
     },
   });
+
+  // ============================================================
+  // MATCHMAKER SERVICES
+  // ============================================================
+  await db.matchmakerService.upsert({
+    where: { id: "svc-seed-1" },
+    update: {},
+    create: {
+      id: "svc-seed-1",
+      matchmakerId: mm1Profile.id,
+      title: "Basic Matchmaking",
+      description: "Up to 5 curated profile introductions within your community with detailed compatibility analysis.",
+      priceInr: 500000,
+      durationDays: 30,
+      isActive: true,
+    },
+  });
+  await db.matchmakerService.upsert({
+    where: { id: "svc-seed-2" },
+    update: {},
+    create: {
+      id: "svc-seed-2",
+      matchmakerId: mm1Profile.id,
+      title: "Premium Assisted Matchmaking",
+      description: "Up to 15 introductions, family meetings coordination, background verification support, and 3-month follow-up.",
+      priceInr: 1500000,
+      durationDays: 90,
+      isActive: true,
+    },
+  });
+  await db.matchmakerService.upsert({
+    where: { id: "svc-seed-3" },
+    update: {},
+    create: {
+      id: "svc-seed-3",
+      matchmakerId: mm2Profile.id,
+      title: "Standard Matchmaking Package",
+      description: "7 curated introductions for Mandi/Kullu community members with preference-based filtering.",
+      priceInr: 350000,
+      durationDays: 45,
+      isActive: true,
+    },
+  });
+
+  // ============================================================
+  // MATCHMAKER SERVICE AREAS
+  // ============================================================
+  const mm1Areas = [
+    { state: "Himachal Pradesh", district: "Kangra" },
+    { state: "Himachal Pradesh", district: "Shimla" },
+    { state: "Delhi", city: "New Delhi" },
+    { state: "Punjab", city: "Chandigarh" },
+  ];
+  for (const area of mm1Areas) {
+    await db.matchmakerServiceArea.create({
+      data: { matchmakerId: mm1Profile.id, ...area },
+    }).catch(() => {});
+  }
 
   // ============================================================
   // REGULAR USERS
@@ -118,6 +193,7 @@ async function main() {
       phone: "+919876543212",
       passwordHash,
       emailVerified: new Date(),
+      dateOfBirth: new Date("1995-03-15"),
     },
   });
   await db.userRole.upsert({
@@ -135,6 +211,7 @@ async function main() {
       phone: "+919876543213",
       passwordHash,
       emailVerified: new Date(),
+      dateOfBirth: new Date("1997-07-22"),
     },
   });
   await db.userRole.upsert({
@@ -151,6 +228,7 @@ async function main() {
       name: "Kavita Rana",
       passwordHash,
       emailVerified: new Date(),
+      dateOfBirth: new Date("1998-11-05"),
     },
   });
   await db.userRole.upsert({
@@ -167,6 +245,7 @@ async function main() {
       name: "Suresh Verma (Father)",
       passwordHash,
       emailVerified: new Date(),
+      dateOfBirth: new Date("1965-06-15"),
     },
   });
   await db.userRole.upsert({
@@ -185,12 +264,17 @@ async function main() {
       name: "Himachali Community",
       slug: "himachali",
       description: "SAMPLE DATA — The Himachali community for people from Himachal Pradesh and the Himachali diaspora across India and abroad.",
+      category: CommunityCategory.REGIONAL,
+      privacy: CommunityPrivacy.PUBLIC,
       region: "Himachal Pradesh",
       country: "IN",
       isActive: true,
       isVerified: true,
       verifiedAt: new Date(),
       membershipType: "OPEN",
+      guidelines: "Be respectful. Keep conversations relevant to Himachali culture and matrimonial matters.",
+      contactEmail: "admin@rishta.dev",
+      createdBy: admin.id,
     },
   });
 
@@ -201,11 +285,14 @@ async function main() {
       name: "Kangra Community",
       slug: "kangra",
       description: "SAMPLE DATA — People from Kangra district, Himachal Pradesh.",
+      category: CommunityCategory.REGIONAL,
+      privacy: CommunityPrivacy.PUBLIC,
       region: "Kangra, Himachal Pradesh",
       country: "IN",
       isActive: true,
       isVerified: false,
       membershipType: "OPEN",
+      createdBy: admin.id,
     },
   });
 
@@ -216,15 +303,17 @@ async function main() {
       name: "Mandi Community",
       slug: "mandi",
       description: "SAMPLE DATA — People from Mandi district, Himachal Pradesh.",
+      category: CommunityCategory.REGIONAL,
+      privacy: CommunityPrivacy.PUBLIC,
       region: "Mandi, Himachal Pradesh",
       country: "IN",
       isActive: true,
       isVerified: false,
       membershipType: "OPEN",
+      createdBy: admin.id,
     },
   });
 
-  // Admin of community
   await db.communityAdmin.upsert({
     where: { communityId_userId: { communityId: himachaliCommunity.id, userId: admin.id } },
     update: {},
@@ -234,8 +323,6 @@ async function main() {
   // ============================================================
   // MATRIMONIAL PROFILES (SAMPLE DATA)
   // ============================================================
-
-  // Profile 1: Male, managed by user1
   const profile1 = await db.matrimonialProfile.upsert({
     where: { id: "profile-seed-1" },
     update: {},
@@ -295,7 +382,6 @@ async function main() {
     },
   });
 
-  // Profile 2: Female, managed by user2
   const profile2 = await db.matrimonialProfile.upsert({
     where: { id: "profile-seed-2" },
     update: {},
@@ -353,7 +439,6 @@ async function main() {
     },
   });
 
-  // Profile 3: Female — managed by family user (family-managed profile example)
   const profile3 = await db.matrimonialProfile.upsert({
     where: { id: "profile-seed-3" },
     update: {},
@@ -397,7 +482,6 @@ async function main() {
     },
   });
 
-  // Family representative manages profile3
   const managerRecord = await db.profileManager.upsert({
     where: { profileId_managerId: { profileId: profile3.id, managerId: familyUser.id } },
     update: { isActive: true },
@@ -410,7 +494,6 @@ async function main() {
     },
   });
 
-  // Grant family representative VIEW and EDIT permissions
   for (const perm of ["VIEW_PROFILE", "EDIT_PROFILE", "MANAGE_PREFERENCES"] as const) {
     await db.permissionGrant.upsert({
       where: { profileManagerId_permission: { profileManagerId: managerRecord.id, permission: perm } },
@@ -419,7 +502,6 @@ async function main() {
     });
   }
 
-  // Matchmaker1 manages profile1
   const matchmakerManager = await db.profileManager.upsert({
     where: { profileId_managerId: { profileId: profile1.id, managerId: matchmaker1.id } },
     update: { isActive: true },
@@ -458,6 +540,40 @@ async function main() {
   }
 
   // ============================================================
+  // COMMUNITY POSTS (SAMPLE DATA)
+  // ============================================================
+  await db.communityPost.create({
+    data: {
+      communityId: himachaliCommunity.id,
+      authorId: admin.id,
+      type: "ANNOUNCEMENT",
+      content: "Welcome to the Himachali Community on Rishta! 🎉 This is a safe space to connect with families, discuss matrimonial matters, and support each other. Please read our community guidelines before posting.",
+      visibility: "COMMUNITY_MEMBERS",
+      isPinned: true,
+    },
+  }).catch(() => {});
+
+  await db.communityPost.create({
+    data: {
+      communityId: himachaliCommunity.id,
+      authorId: user1.id,
+      type: "TEXT",
+      content: "SAMPLE POST — Looking for guidance from experienced families: what are the important things to consider when evaluating compatibility beyond the biodata? Would love to hear from people who have been through the process.",
+      visibility: "COMMUNITY_MEMBERS",
+    },
+  }).catch(() => {});
+
+  await db.communityPost.create({
+    data: {
+      communityId: himachaliCommunity.id,
+      authorId: matchmaker1.id,
+      type: "MATCHMAKING_REQUEST",
+      content: "SAMPLE POST — Looking for a suitable match for a Kangra-based girl, 26 years, CA, currently in Delhi. Family background: Rajput, joint family, well-established. If you have a suitable proposal, please reach out through the platform.",
+      visibility: "COMMUNITY_MEMBERS",
+    },
+  }).catch(() => {});
+
+  // ============================================================
   // SAMPLE INTRODUCTION
   // ============================================================
   await db.introduction.upsert({
@@ -476,51 +592,11 @@ async function main() {
   // SUBSCRIPTION PLANS
   // ============================================================
   const plans = [
-    {
-      name: "Free",
-      type: PlanType.FREE,
-      priceInr: 0,
-      durationDays: 365,
-      maxProfiles: 1,
-      maxIntroductions: 3,
-      features: JSON.stringify(["basic_profile", "limited_discovery", "3_introductions"]),
-    },
-    {
-      name: "Individual Basic",
-      type: PlanType.INDIVIDUAL_BASIC,
-      priceInr: 29900,
-      durationDays: 90,
-      maxProfiles: 1,
-      maxIntroductions: 20,
-      features: JSON.stringify(["full_profile", "unlimited_discovery", "20_introductions", "shortlisting", "read_receipts"]),
-    },
-    {
-      name: "Individual Premium",
-      type: PlanType.INDIVIDUAL_PREMIUM,
-      priceInr: 149900,
-      durationDays: 365,
-      maxProfiles: 1,
-      maxIntroductions: 100,
-      features: JSON.stringify(["full_profile", "unlimited_discovery", "100_introductions", "shortlisting", "read_receipts", "priority_support", "assisted_matching"]),
-    },
-    {
-      name: "Matchmaker Basic",
-      type: PlanType.MATCHMAKER_BASIC,
-      priceInr: 99900,
-      durationDays: 30,
-      maxProfiles: 10,
-      maxIntroductions: 50,
-      features: JSON.stringify(["matchmaker_dashboard", "10_profiles", "50_introductions", "basic_tools"]),
-    },
-    {
-      name: "Matchmaker Pro",
-      type: PlanType.MATCHMAKER_PRO,
-      priceInr: 349900,
-      durationDays: 30,
-      maxProfiles: 50,
-      maxIntroductions: 200,
-      features: JSON.stringify(["matchmaker_dashboard", "50_profiles", "200_introductions", "collaboration", "analytics", "priority_support", "verified_badge"]),
-    },
+    { name: "Free", type: PlanType.FREE, priceInr: 0, durationDays: 365, maxProfiles: 1, maxIntroductions: 3, features: JSON.stringify(["basic_profile", "limited_discovery", "3_introductions"]) },
+    { name: "Individual Basic", type: PlanType.INDIVIDUAL_BASIC, priceInr: 29900, durationDays: 90, maxProfiles: 1, maxIntroductions: 20, features: JSON.stringify(["full_profile", "unlimited_discovery", "20_introductions", "shortlisting", "read_receipts"]) },
+    { name: "Individual Premium", type: PlanType.INDIVIDUAL_PREMIUM, priceInr: 149900, durationDays: 365, maxProfiles: 1, maxIntroductions: 100, features: JSON.stringify(["full_profile", "unlimited_discovery", "100_introductions", "shortlisting", "read_receipts", "priority_support", "assisted_matching"]) },
+    { name: "Matchmaker Basic", type: PlanType.MATCHMAKER_BASIC, priceInr: 99900, durationDays: 30, maxProfiles: 10, maxIntroductions: 50, features: JSON.stringify(["matchmaker_dashboard", "10_profiles", "50_introductions", "basic_tools"]) },
+    { name: "Matchmaker Pro", type: PlanType.MATCHMAKER_PRO, priceInr: 349900, durationDays: 30, maxProfiles: 50, maxIntroductions: 200, features: JSON.stringify(["matchmaker_dashboard", "50_profiles", "200_introductions", "collaboration", "analytics", "priority_support", "verified_badge"]) },
   ];
 
   for (const plan of plans) {
@@ -532,7 +608,262 @@ async function main() {
   }
 
   // ============================================================
-  // SAMPLE NOTIFICATIONS
+  // PLATFORM COMMISSION CONFIGURATION
+  // ============================================================
+  const existingCommission = await db.platformCommissionConfig.findFirst({ where: { isActive: true } });
+  if (!existingCommission) {
+    await db.platformCommissionConfig.create({
+      data: {
+        rate: 20.0,
+        minAmountInr: 100000,
+        isActive: true,
+        effectiveFrom: new Date(),
+        createdBy: admin.id,
+        note: "Default platform commission: 20% on all matchmaking service transactions. Minimum service amount: ₹1,000.",
+      },
+    });
+  }
+
+  // ============================================================
+  // BIODATA TEMPLATES
+  // ============================================================
+  const biodataTemplates = [
+    { id: "tmpl-traditional", code: "TRADITIONAL", name: "Traditional", description: "Classic matrimonial biodata format with family details prominently featured.", sortOrder: 1 },
+    { id: "tmpl-modern", code: "MODERN", name: "Modern", description: "Contemporary, clean design that highlights career and personal attributes.", sortOrder: 2 },
+    { id: "tmpl-minimal", code: "MINIMAL", name: "Minimal", description: "Simple, elegant one-page format focusing on key information.", sortOrder: 3 },
+    { id: "tmpl-premium", code: "PREMIUM", name: "Premium", description: "Full-featured professional biodata with all details beautifully formatted.", sortOrder: 4 },
+    { id: "tmpl-family", code: "FAMILY_ORIENTED", name: "Family Oriented", description: "Emphasises family background, values, and community ties.", sortOrder: 5 },
+    { id: "tmpl-professional", code: "PROFESSIONAL", name: "Professional", description: "Career-first format suitable for highly educated professionals.", sortOrder: 6 },
+  ];
+
+  for (const tmpl of biodataTemplates) {
+    await db.biodataTemplate.upsert({
+      where: { code: tmpl.code },
+      update: {},
+      create: tmpl,
+    });
+  }
+
+  // ============================================================
+  // MASTER DATA — LOOKUP CATEGORIES AND VALUES
+  // ============================================================
+
+  // Religion
+  const religionCat = await db.lookupCategory.upsert({
+    where: { code: "RELIGION" },
+    update: {},
+    create: { code: "RELIGION", name: "Religion", description: "Religious affiliations", sortOrder: 1 },
+  });
+  const religions = [
+    "Hindu", "Muslim", "Christian", "Sikh", "Jain", "Buddhist", "Parsi", "Jewish", "No Religion", "Other"
+  ];
+  for (let i = 0; i < religions.length; i++) {
+    const code = religions[i].toUpperCase().replace(/\s+/g, "_");
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: religionCat.id, code } },
+      update: {},
+      create: { categoryId: religionCat.id, code, label: religions[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Caste (Hindu)
+  const casteCat = await db.lookupCategory.upsert({
+    where: { code: "CASTE" },
+    update: {},
+    create: { code: "CASTE", name: "Caste / Community", description: "Caste or community groups", sortOrder: 2 },
+  });
+  const castes = [
+    { label: "Brahmin", parent: "HINDU" },
+    { label: "Rajput", parent: "HINDU" },
+    { label: "Kshatriya", parent: "HINDU" },
+    { label: "Vaishya", parent: "HINDU" },
+    { label: "Kayastha", parent: "HINDU" },
+    { label: "Jat", parent: "HINDU" },
+    { label: "Khatri", parent: "HINDU" },
+    { label: "Maratha", parent: "HINDU" },
+    { label: "Nair", parent: "HINDU" },
+    { label: "Reddy", parent: "HINDU" },
+    { label: "Pillai", parent: "HINDU" },
+    { label: "Mudaliar", parent: "HINDU" },
+    { label: "Gounder", parent: "HINDU" },
+    { label: "Thakur (HP)", parent: "HINDU" },
+    { label: "Gaddi", parent: "HINDU" },
+    { label: "Dogra", parent: "HINDU" },
+    { label: "Sunni", parent: "MUSLIM" },
+    { label: "Shia", parent: "MUSLIM" },
+    { label: "Ahmadiyya", parent: "MUSLIM" },
+    { label: "Catholic", parent: "CHRISTIAN" },
+    { label: "Protestant", parent: "CHRISTIAN" },
+    { label: "Jat Sikh", parent: "SIKH" },
+    { label: "Khatri Sikh", parent: "SIKH" },
+    { label: "Ramdasia Sikh", parent: "SIKH" },
+    { label: "Digambar Jain", parent: "JAIN" },
+    { label: "Shwetambar Jain", parent: "JAIN" },
+    { label: "No Preference / Not Applicable", parent: null },
+    { label: "Other", parent: null },
+  ];
+  for (let i = 0; i < castes.length; i++) {
+    const { label, parent } = castes[i];
+    const code = label.toUpperCase().replace(/[^A-Z0-9]/g, "_").replace(/_+/g, "_");
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: casteCat.id, code } },
+      update: {},
+      create: { categoryId: casteCat.id, code, label, parentCode: parent ?? undefined, sortOrder: i + 1 },
+    });
+  }
+
+  // Mother Tongue / Language
+  const languageCat = await db.lookupCategory.upsert({
+    where: { code: "LANGUAGE" },
+    update: {},
+    create: { code: "LANGUAGE", name: "Mother Tongue / Language", sortOrder: 3 },
+  });
+  const languages = ["Hindi", "Pahari", "Punjabi", "Gujarati", "Marathi", "Tamil", "Telugu", "Kannada", "Malayalam", "Bengali", "Odia", "Assamese", "Urdu", "English", "Dogri", "Kashmiri", "Konkani", "Manipuri", "Nepali", "Sanskrit", "Sindhi", "Other"];
+  for (let i = 0; i < languages.length; i++) {
+    const code = languages[i].toUpperCase().replace(/\s+/g, "_");
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: languageCat.id, code } },
+      update: {},
+      create: { categoryId: languageCat.id, code, label: languages[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Education
+  const educationCat = await db.lookupCategory.upsert({
+    where: { code: "EDUCATION" },
+    update: {},
+    create: { code: "EDUCATION", name: "Highest Education", sortOrder: 4 },
+  });
+  const educations = ["Below 10th", "10th / SSC", "12th / HSC", "Diploma", "Bachelor's Degree", "Master's Degree", "MBA / PGDM", "PhD / Doctorate", "Post Doctoral", "Professional (CA/CS/ICWA)", "LLB / LLM", "Medical (MBBS/MD)", "Engineering (B.Tech/M.Tech)"];
+  for (let i = 0; i < educations.length; i++) {
+    const code = educations[i].toUpperCase().replace(/[^A-Z0-9]/g, "_").replace(/_+/g, "_");
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: educationCat.id, code } },
+      update: {},
+      create: { categoryId: educationCat.id, code, label: educations[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Occupation
+  const occupationCat = await db.lookupCategory.upsert({
+    where: { code: "OCCUPATION" },
+    update: {},
+    create: { code: "OCCUPATION", name: "Occupation Type", sortOrder: 5 },
+  });
+  const occupations = ["Government / PSU", "Private Sector", "Self Employed / Business", "Defense / Police / Paramilitary", "Medical / Healthcare", "Legal / Law", "Teaching / Education", "IT / Technology", "Agriculture / Farming", "Student", "Homemaker", "Not Working", "Retired"];
+  for (let i = 0; i < occupations.length; i++) {
+    const code = occupations[i].toUpperCase().replace(/[^A-Z0-9]/g, "_").replace(/_+/g, "_");
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: occupationCat.id, code } },
+      update: {},
+      create: { categoryId: occupationCat.id, code, label: occupations[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Annual Income
+  const incomeCat = await db.lookupCategory.upsert({
+    where: { code: "ANNUAL_INCOME" },
+    update: {},
+    create: { code: "ANNUAL_INCOME", name: "Annual Income Range", sortOrder: 6 },
+  });
+  const incomes = ["Below 2 LPA", "2-4 LPA", "4-6 LPA", "6-8 LPA", "8-12 LPA", "12-18 LPA", "18-25 LPA", "25-40 LPA", "40-60 LPA", "60-80 LPA", "80 LPA - 1 Crore", "Above 1 Crore", "Prefer Not to Disclose"];
+  for (let i = 0; i < incomes.length; i++) {
+    const code = incomes[i].toUpperCase().replace(/[^A-Z0-9]/g, "_").replace(/_+/g, "_");
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: incomeCat.id, code } },
+      update: {},
+      create: { categoryId: incomeCat.id, code, label: incomes[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Marital Status
+  const maritalCat = await db.lookupCategory.upsert({
+    where: { code: "MARITAL_STATUS" },
+    update: {},
+    create: { code: "MARITAL_STATUS", name: "Marital Status", sortOrder: 7 },
+  });
+  const maritalStatuses = [
+    { code: "NEVER_MARRIED", label: "Never Married" },
+    { code: "DIVORCED", label: "Divorced" },
+    { code: "WIDOWED", label: "Widowed" },
+    { code: "ANNULLED", label: "Annulled" },
+  ];
+  for (let i = 0; i < maritalStatuses.length; i++) {
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: maritalCat.id, code: maritalStatuses[i].code } },
+      update: {},
+      create: { categoryId: maritalCat.id, ...maritalStatuses[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Diet
+  const dietCat = await db.lookupCategory.upsert({
+    where: { code: "DIET" },
+    update: {},
+    create: { code: "DIET", name: "Diet / Food Habits", sortOrder: 8 },
+  });
+  const diets = [{ code: "VEG", label: "Vegetarian" }, { code: "NON_VEG", label: "Non-Vegetarian" }, { code: "JAIN", label: "Jain" }, { code: "VEGAN", label: "Vegan" }, { code: "EGGETARIAN", label: "Eggetarian" }];
+  for (let i = 0; i < diets.length; i++) {
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: dietCat.id, code: diets[i].code } },
+      update: {},
+      create: { categoryId: dietCat.id, ...diets[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Family Type
+  const familyTypeCat = await db.lookupCategory.upsert({
+    where: { code: "FAMILY_TYPE" },
+    update: {},
+    create: { code: "FAMILY_TYPE", name: "Family Type", sortOrder: 9 },
+  });
+  const familyTypes = [{ code: "NUCLEAR", label: "Nuclear Family" }, { code: "JOINT", label: "Joint Family" }, { code: "EXTENDED", label: "Extended Family" }];
+  for (let i = 0; i < familyTypes.length; i++) {
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: familyTypeCat.id, code: familyTypes[i].code } },
+      update: {},
+      create: { categoryId: familyTypeCat.id, ...familyTypes[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Family Status
+  const familyStatusCat = await db.lookupCategory.upsert({
+    where: { code: "FAMILY_STATUS" },
+    update: {},
+    create: { code: "FAMILY_STATUS", name: "Family Status", sortOrder: 10 },
+  });
+  const familyStatuses = [{ code: "LOWER_MIDDLE_CLASS", label: "Lower Middle Class" }, { code: "MIDDLE_CLASS", label: "Middle Class" }, { code: "UPPER_MIDDLE", label: "Upper Middle Class" }, { code: "AFFLUENT", label: "Affluent" }, { code: "HIGH_NET_WORTH", label: "High Net Worth" }];
+  for (let i = 0; i < familyStatuses.length; i++) {
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: familyStatusCat.id, code: familyStatuses[i].code } },
+      update: {},
+      create: { categoryId: familyStatusCat.id, ...familyStatuses[i], sortOrder: i + 1 },
+    });
+  }
+
+  // Community Category Labels
+  const communityCatLookup = await db.lookupCategory.upsert({
+    where: { code: "COMMUNITY_CATEGORY" },
+    update: {},
+    create: { code: "COMMUNITY_CATEGORY", name: "Community Category", sortOrder: 11 },
+  });
+  const communityCategories = [
+    { code: "CASTE_BASED", label: "Caste Based" }, { code: "RELIGION_BASED", label: "Religion Based" },
+    { code: "REGIONAL", label: "Regional" }, { code: "PROFESSIONAL", label: "Professional" },
+    { code: "CITY_BASED", label: "City Based" }, { code: "CULTURAL", label: "Cultural" },
+    { code: "INTEREST_BASED", label: "Interest Based" }, { code: "FAMILY_SOCIAL", label: "Family & Social Network" },
+    { code: "OTHER", label: "Other" },
+  ];
+  for (let i = 0; i < communityCategories.length; i++) {
+    await db.lookupValue.upsert({
+      where: { categoryId_code: { categoryId: communityCatLookup.id, code: communityCategories[i].code } },
+      update: {},
+      create: { categoryId: communityCatLookup.id, ...communityCategories[i], sortOrder: i + 1 },
+    });
+  }
+
+  // ============================================================
+  // NOTIFICATIONS
   // ============================================================
   await db.notification.create({
     data: {
@@ -556,18 +887,15 @@ async function main() {
   // ============================================================
   // MATCHMAKER NOTES
   // ============================================================
-  const mm1Profile = await db.matchmakerProfile.findUnique({ where: { userId: matchmaker1.id } });
-  if (mm1Profile) {
-    await db.matchmakerNote.upsert({
-      where: { matchmakerId_profileId: { matchmakerId: mm1Profile.id, profileId: profile1.id } },
-      update: {},
-      create: {
-        matchmakerId: mm1Profile.id,
-        profileId: profile1.id,
-        content: "PRIVATE NOTE (sample) — Good candidate. Well-settled family in Mandi. Preference for Kangra or Shimla girl. Parents are open-minded. Met in January 2026. Preference: vegetarian OK.",
-      },
-    });
-  }
+  await db.matchmakerNote.upsert({
+    where: { matchmakerId_profileId: { matchmakerId: mm1Profile.id, profileId: profile1.id } },
+    update: {},
+    create: {
+      matchmakerId: mm1Profile.id,
+      profileId: profile1.id,
+      content: "PRIVATE NOTE (sample) — Good candidate. Well-settled family in Mandi. Preference for Kangra or Shimla girl. Parents are open-minded. Met in January 2026. Preference: vegetarian OK.",
+    },
+  });
 
   console.log("✅ Seed complete!");
   console.log("\n📋 Demo credentials (development only):");

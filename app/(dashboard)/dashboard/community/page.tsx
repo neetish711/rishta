@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, MapPin, ChevronRight, Globe, CheckCircle2 } from "lucide-react";
+import { Users, MapPin, ChevronRight, CheckCircle2, Plus } from "lucide-react";
 
 export const metadata = { title: "Community — Rishta" };
 
@@ -43,11 +43,16 @@ export default async function CommunityPage() {
 
   return (
     <div className="max-w-4xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">Community</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Connect with families and community members in your region.
-        </p>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Community</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            Connect with families and community members in your region.
+          </p>
+        </div>
+        <Button variant="brand" size="sm" asChild>
+          <Link href="/dashboard/community/create"><Plus className="h-4 w-4 mr-1" />New Community</Link>
+        </Button>
       </div>
 
       {/* My communities */}
