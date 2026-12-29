@@ -68,9 +68,15 @@ export default function CreateProfilePage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, setValue, watch, trigger, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
   });
+
+  async function handleNext() {
+    const fields = STEPS[step - 1].fields as (keyof FormData)[];
+    const valid = await trigger(fields);
+    if (valid) setStep((s) => Math.min(STEPS.length, s + 1));
+  }
 
   async function onSubmit(data: FormData) {
     setLoading(true);
@@ -431,7 +437,7 @@ export default function CreateProfilePage() {
             ))}
           </div>
           {step < STEPS.length ? (
-            <Button type="button" variant="brand" onClick={() => setStep((s) => Math.min(STEPS.length, s + 1))}>
+            <Button type="button" variant="brand" onClick={handleNext}>
               Next <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           ) : (

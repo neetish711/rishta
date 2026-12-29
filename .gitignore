@@ -46,6 +46,11 @@ next-env.d.ts
 # Prisma
 prisma/migrations/
 
+# Playwright test artifacts
+/test-results/
+/playwright-report/
+tests/e2e/results.json
+
 # Uploads
 public/uploads/*
 !public/uploads/.gitkeep

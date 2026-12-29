@@ -6,7 +6,7 @@ import { createNotification } from "@/lib/notifications";
 import { z } from "zod";
 
 const respondSchema = z.object({
-  action: z.enum(["accept", "decline", "withdraw"]),
+  action: z.enum(["accept", "decline", "withdraw", "share_contact"]),
 });
 
 export async function GET(
@@ -58,7 +58,9 @@ export async function PATCH(
   });
 
   if (!intro) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (intro.status !== "PENDING") {
+
+  // share_contact is allowed on BOTH_APPROVED and CONTACT_SHARED; other actions require PENDING
+  if (action !== "share_contact" && intro.status !== "PENDING") {
     return NextResponse.json({ error: "Introduction is no longer pending" }, { status: 400 });
   }
 
@@ -130,6 +132,63 @@ export async function PATCH(
     });
 
     return NextResponse.json({ introduction: updated });
+  }
+
+  if (action === "share_contact") {
+    const isParty =
+      intro.seekerProfile.ownerId === session.user.id ||
+      intro.targetProfile.ownerId === session.user.id;
+    if (!isParty) {
+      return NextResponse.json({ error: "Only a party to the introduction can share contact" }, { status: 403 });
+    }
+
+    if (!["BOTH_APPROVED", "CONTACT_SHARED"].includes(intro.status)) {
+      return NextResponse.json({ error: "Contact can only be shared after both parties approve" }, { status: 400 });
+    }
+
+    // Fetch contact details for both parties (email + phone, never expose to third parties)
+    const [seekerUser, targetUser] = await Promise.all([
+      db.user.findUnique({
+        where: { id: intro.seekerProfile.ownerId },
+        select: { id: true, name: true, email: true, phone: true },
+      }),
+      db.user.findUnique({
+        where: { id: intro.targetProfile.ownerId },
+        select: { id: true, name: true, email: true, phone: true },
+      }),
+    ]);
+
+    if (intro.status === "BOTH_APPROVED") {
+      await db.introduction.update({
+        where: { id: introId },
+        data: { status: "CONTACT_SHARED", contactSharedAt: new Date() },
+      });
+
+      // Notify both parties
+      await createNotification({
+        userId: intro.seekerProfile.ownerId,
+        type: "INTRODUCTION_APPROVED",
+        title: "Contact details shared",
+        body: `Contact details have been shared for your introduction with ${intro.targetProfile.displayName}.`,
+        data: { introductionId: introId },
+      });
+      await createNotification({
+        userId: intro.targetProfile.ownerId,
+        type: "INTRODUCTION_APPROVED",
+        title: "Contact details shared",
+        body: `Contact details have been shared for your introduction with ${intro.seekerProfile.displayName}.`,
+        data: { introductionId: introId },
+      });
+    }
+
+    // Only return contact of the OTHER party to the requesting user
+    const isSeeker = intro.seekerProfile.ownerId === session.user.id;
+    const otherContact = isSeeker ? targetUser : seekerUser;
+
+    return NextResponse.json({
+      status: "CONTACT_SHARED",
+      contact: { name: otherContact?.name, email: otherContact?.email, phone: otherContact?.phone ?? null },
+    });
   }
 
   return NextResponse.json({ error: "Invalid action" }, { status: 400 });

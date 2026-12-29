@@ -6,147 +6,160 @@
 
 ## Project Status
 
-**Current Phase:** Phase 0 — Project Discovery and Feasibility (COMPLETE)
-**Next Step:** Customer discovery sprint before Phase 1 begins.
-**Application Code:** None yet. Phase 0 is documentation and feasibility only.
-
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) for full status and pending decisions.
+**Current State:** Client-Demonstrable Production Build  
+**Build:** 59 routes, 0 TypeScript errors, 70 automated tests passing  
+**Stack:** Next.js 15.3.5 · TypeScript strict · Prisma 6 · NextAuth v5 · Tailwind CSS v4  
 
 ---
 
-## What This Is
+## Quick Start
 
-Rishta is a matrimonial matchmaking ecosystem for Indian communities, launching with Himachali communities.
+```bash
+npm install
+cp .env.example .env.local
+# Edit .env.local — set AUTH_SECRET at minimum
 
-It is not another matrimonial profile directory. It is an ecosystem for:
+npx prisma db push          # Creates SQLite schema
+npx tsx prisma/seed.ts      # Load demo data
+npm run dev                 # → http://localhost:3000
+```
 
-- **Candidates** — control over their own profile, privacy settings, and who can manage their search.
-- **Families** — structured tools to manage a matrimonial search with proper consent.
-- **Independent matchmakers** — a professional platform to manage multiple clients, discover compatible candidates, and collaborate with other matchmakers.
-- **Communities** — the ability to run community-governed matrimonial programmes with their own membership, verification, and discovery rules.
-
-The long-term vision is a trusted network where human matchmaking professionals and community organisations operate alongside self-service candidates, all within a privacy-first consent architecture.
-
----
-
-## Why This Exists
-
-Indian matrimonial platforms have been around for 25+ years. The core problems remain unsolved:
-
-- Fake profiles and misrepresentation.
-- Privacy violations and contact spam.
-- No professional tools for independent matchmakers.
-- Candidates have no control over their own profiles.
-- Community organisations have no digital infrastructure.
-
-This platform is built to address these problems structurally, not cosmetically.
+**Demo login:** admin@rishta.dev / Admin@123
 
 ---
 
-## Target Market
+## What This Platform Does
 
-**Launch:** Himachali communities — people from Himachal Pradesh and the Himachali diaspora across India and abroad.
+Rishta is a full-stack matrimonial matchmaking ecosystem for Indian communities.
 
-**Architecture:** Designed for multi-community expansion from day one. No Himachali-specific hardcoding in the core architecture.
+- **Candidates** control their own profile, privacy settings, and who can manage their search
+- **Families** manage a matrimonial search with proper consent and delegation
+- **Independent matchmakers** run a professional practice with client management, notes, and cross-matchmaker collaboration
+- **Communities** run community-governed matrimonial programmes with their own membership and rules
 
-**Future:** Other Indian communities, states, and diaspora markets.
+---
+
+## Core Architecture
+
+```
+app/
+├── (public)/           Public pages (home, pricing, how-it-works, login)
+├── (auth)/             Auth pages (register, forgot-password, verify-email)
+└── (dashboard)/
+    ├── dashboard/      User dashboard (profile, matches, introductions, messages)
+    └── dashboard/admin/ Admin console (users, profiles, reports, subscriptions)
+
+app/api/                All REST API endpoints
+lib/
+├── auth.ts             NextAuth v5 configuration
+├── db.ts               Prisma singleton
+├── permissions.ts      RBAC + profile permission delegation
+├── rate-limit.ts       Database-backed rate limiter
+└── utils.ts            Shared utilities
+
+prisma/
+├── schema.prisma       26+ models
+└── seed.ts             Demo data
+__tests__/              70 automated tests
+docs/                   Full project documentation
+```
+
+---
+
+## Key Features
+
+| Area | Features |
+|------|---------|
+| Auth | Registration, login, email verification, password reset, JWT sessions |
+| Profiles | Full matrimonial profile, photos, privacy settings, visibility controls |
+| Search | Filtered discovery, shortlisting, interest expressions |
+| Introductions | 9-state machine, mutual consent, contact sharing, auto-expiry |
+| Messaging | Per-introduction conversations |
+| Matchmaker Hub | Client management, private notes, collaboration requests |
+| Communities | Memberships, community-governed profiles |
+| Subscriptions | Plan management UI (Razorpay integration ready) |
+| Admin Console | 11 admin pages, full RBAC, audit log |
+| Privacy | DPDP-aligned data export and account deletion |
+
+---
+
+## Available Scripts
+
+```bash
+npm run dev              # Development server
+npm run build            # Production build (TypeScript + route validation)
+npm test                 # Run 70 automated tests
+npm run typecheck        # TypeScript strict check only
+npm run lint             # ESLint
+npm run db:push          # Push schema to database
+npm run db:seed          # Load demo data
+npm run db:studio        # Open Prisma Studio (database GUI)
+npm run db:reset         # Reset DB and re-seed
+```
+
+---
+
+## Demo Accounts
+
+All use password: **Admin@123**
+
+| Role | Email |
+|------|-------|
+| Platform Admin | admin@rishta.dev |
+| Active Matchmaker | matchmaker@rishta.dev |
+| Regular User (female) | user@rishta.dev |
+| Regular User (male) | user2@rishta.dev |
+| Family Representative | family@rishta.dev |
 
 ---
 
 ## Documentation
 
-All project documentation is in the [/docs](docs/) directory.
-
-| Document | Status |
-|---|---|
-| [Executive Summary](docs/Executive_Summary.md) | Complete (Phase 0) |
-| [Market Research](docs/Market_Research.md) | Complete (Phase 0) |
-| [Competitor Analysis](docs/Competitor_Analysis.md) | Complete (Phase 0) |
-| [Idea Validation Report](docs/Idea_Validation_Report.md) | Complete (Phase 0) |
-| [Business Model](docs/Business_Model.md) | Hypothesis (Phase 0) |
-| [Customer Discovery Plan](docs/Customer_Discovery_Plan.md) | Complete (Phase 0) |
-| [Risk Register](docs/Risk_Register.md) | Initial (Phase 0) |
-| Product Requirements Document | Not started (Phase 1) |
-| User Roles and Permissions | Not started (Phase 1) |
-| User Journeys | Not started (Phase 1) |
-| Business Rules | Not started (Phase 1) |
-| System Architecture | Not started (Phase 2) |
-| Database Design | Not started (Phase 2) |
-| API Specification | Not started (Phase 2) |
-| Security and Privacy | Not started (Phase 2) |
-| Design System | Not started (Phase 3) |
-| MVP Roadmap | Not started (Phase 1) |
+| Document | Description |
+|----------|-------------|
+| [docs/CLIENT_HANDOVER.md](docs/CLIENT_HANDOVER.md) | Handover overview and instructions |
+| [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | What is complete, what is not |
+| [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | Step-by-step deployment to production |
+| [docs/ADMIN_CONSOLE_GUIDE.md](docs/ADMIN_CONSOLE_GUIDE.md) | Admin console usage guide |
+| [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | How to demonstrate the platform |
+| [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) | Security review findings |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | Known gaps and production blockers |
+| [docs/OPERATIONS_RUNBOOK.md](docs/OPERATIONS_RUNBOOK.md) | Day-to-day operations |
+| [docs/AUTOMATED_TEST_RESULTS.md](docs/AUTOMATED_TEST_RESULTS.md) | Test suite results (70 passing) |
+| [docs/MANUAL_TEST_RESULTS.md](docs/MANUAL_TEST_RESULTS.md) | Manual QA results |
+| [.env.example](.env.example) | All environment variables documented |
 
 ---
 
-## Development Phases
+## Production Checklist
 
-| Phase | Title | Status |
-|---|---|---|
-| 0 | Project Discovery and Feasibility | **COMPLETE** |
-| — | Customer Discovery Sprint | REQUIRED BEFORE PHASE 1 |
-| 1 | Product Definition and Requirements | Not started |
-| 2 | System Architecture and Database Design | Not started |
-| 3 | Design System and UX Foundation | Not started |
-| 4 | Application Foundation | Not started |
-| 5 | Matrimonial Profile Management | Not started |
-| 6 | Independent Matchmaker Ecosystem | Not started |
-| 7 | Matching and Discovery | Not started |
-| 8 | Introductions and Communication | Not started |
-| 9 | Community Ecosystem | Not started |
-| 10 | Matchmaker Collaboration | Not started |
-| 11 | Monetisation | Not started |
-| 12 | Administration and Trust | Not started |
-| 13 | Security, QA and Production Readiness | Not started |
-| 14 | Pilot Launch and Iteration | Not started |
-| 15 | Scale and Intelligence | Not started |
+Before accepting real users:
+
+- [ ] Switch `DATABASE_URL` to PostgreSQL (`prisma migrate deploy`)
+- [ ] Configure SMTP email provider
+- [ ] Configure S3 / Cloudflare R2 for file storage
+- [ ] Generate and set `AUTH_SECRET` and `CRON_SECRET`
+- [ ] Engage Indian legal counsel for DPDP Act 2023 review
+- [ ] Configure Razorpay (test mode first)
+- [ ] Set up introduction expiry cron scheduler
+- [ ] Run a professional security penetration test
+- [ ] Conduct load testing
 
 ---
 
-## Core Principles (Non-Negotiable)
+## Core Principles
 
-1. Candidate consent before profile publication.
-2. Matchmakers manage profiles; they do not own them.
-3. One account can hold multiple roles.
-4. User account and matrimonial profile are separate entities.
-5. Permissions are granular and revocable.
-6. Matchmaker notes are private.
-7. Sensitive contact information is not exposed by default.
-8. Every introduction has a traceable status.
-9. Every permission change is recorded in the audit log.
-10. Privacy and security are designed in, not bolted on.
-
----
-
-## Technical Stack
-
-**Not decided yet.** Technology choices will be evaluated in Phase 2 based on validated product requirements.
-
-Preferences noted:
-- Modern web frontend, mobile-responsive.
-- Modular monolith for MVP.
-- Relational database.
-- Open-source and cost-effective infrastructure.
-- No unnecessary AI, microservices, or paid APIs in MVP.
+1. Candidate consent before profile publication
+2. Matchmakers manage profiles; they do not own them
+3. One account can hold multiple roles
+4. User account and matrimonial profile are separate entities
+5. Permissions are granular and revocable
+6. Matchmaker notes are private
+7. Sensitive contact information is not exposed by default
+8. Every introduction has a traceable status
+9. Every permission change is recorded in the audit log
+10. Privacy and security are designed in, not bolted on
 
 ---
 
-## Getting Started (Development)
-
-No application code exists yet. This section will be populated in Phase 4.
-
----
-
-## Contributing
-
-This project is in pre-development phase. No contribution guidelines yet.
-
----
-
-## Decisions Log
-
-See [DECISIONS_LOG.md](DECISIONS_LOG.md) for all significant product and technical decisions.
-
----
-
-*Repository initialised: 2026-12-28 | Phase 0 Complete*
+*Last updated: 2026-12-29 | Build: 59 routes, 0 TypeScript errors, 70 tests passing*

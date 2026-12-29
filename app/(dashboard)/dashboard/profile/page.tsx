@@ -9,11 +9,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { formatDate, calculateAge, formatHeight } from "@/lib/utils";
 import {
-  User, Edit, Eye, EyeOff, Shield, Users, CheckCircle2,
-  AlertCircle, Camera, PlusCircle
+  User, Edit, Eye, EyeOff, PlusCircle
 } from "lucide-react";
 import { ProfileManagersList } from "@/components/profile/managers-list";
 import { ProfileConsentBanner } from "@/components/profile/consent-banner";
+import { PhotoUpload } from "@/components/profile/photo-upload";
 
 export default async function ProfilePage() {
   const session = await auth();
@@ -212,34 +212,15 @@ export default async function ProfilePage() {
         </TabsContent>
 
         <TabsContent value="photos" className="mt-4">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Profile Photos</CardTitle>
-                <Button variant="outline" size="sm">
-                  <Camera className="mr-2 h-4 w-4" /> Add Photo
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {profile.photos.length === 0 ? (
-                <div className="text-center py-8 text-sm text-muted-foreground">
-                  <Camera className="h-10 w-10 mx-auto mb-2 opacity-30" />
-                  No photos uploaded yet. Photos make your profile 3x more likely to get a response.
-                </div>
-              ) : (
-                <div className="grid grid-cols-3 gap-3">
-                  {profile.photos.map((photo) => (
-                    <div key={photo.id} className="relative aspect-square bg-muted rounded-lg overflow-hidden">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photo.url} alt="Profile photo" className="w-full h-full object-cover" />
-                      {photo.isPrimary && <div className="absolute top-1 left-1"><Badge variant="brand" className="text-xs">Primary</Badge></div>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          <PhotoUpload
+            profileId={profile.id}
+            initialPhotos={profile.photos.map((p) => ({
+              id: p.id,
+              url: p.url,
+              isPrimary: p.isPrimary,
+              uploadedAt: p.uploadedAt,
+            }))}
+          />
         </TabsContent>
       </Tabs>
     </div>

@@ -932,3 +932,15 @@ model AuditLog {
   @@index([action])
   @@index([createdAt])
 }
+
+// ============================================================
+// RATE LIMITING
+// ============================================================
+
+model RateLimitEntry {
+  key      String   @id
+  count    Int      @default(1)
+  resetAt  DateTime
+
+  @@index([resetAt])
+}

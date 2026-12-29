@@ -11,16 +11,20 @@ import { Separator } from "@/components/ui/separator";
 import {
   Heart, LayoutDashboard, User, Users, Search, MessageSquare,
   Bell, Settings, LogOut, Award, Layers, Shield,
-  ChevronLeft, ChevronRight, Menu
+  ChevronLeft, ChevronRight, Bookmark, CreditCard,
+  FileText, AlertTriangle, Building2, Activity, SlidersHorizontal
 } from "lucide-react";
 
 const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/profile", label: "My Profile", icon: User },
-  { href: "/dashboard/matches", label: "Matches", icon: Search },
-  { href: "/dashboard/introductions", label: "Introductions", icon: Heart },
-  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
-  { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/dashboard/profile", label: "My Profile", icon: User, exact: false },
+  { href: "/dashboard/matches", label: "Matches", icon: Search, exact: false },
+  { href: "/dashboard/shortlist", label: "Shortlist", icon: Bookmark, exact: false },
+  { href: "/dashboard/introductions", label: "Introductions", icon: Heart, exact: true },
+  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare, exact: false },
+  { href: "/dashboard/community", label: "Community", icon: Users, exact: false },
+  { href: "/dashboard/notifications", label: "Notifications", icon: Bell, exact: false },
+  { href: "/dashboard/subscription", label: "Subscription", icon: CreditCard, exact: false },
 ];
 
 const matchmakerItems = [
@@ -30,10 +34,19 @@ const matchmakerItems = [
 ];
 
 const adminItems = [
-  { href: "/dashboard/admin", label: "Administration", icon: Shield },
+  { href: "/dashboard/admin", label: "Overview", icon: Shield },
+  { href: "/dashboard/admin/users", label: "Users", icon: Users },
+  { href: "/dashboard/admin/profiles", label: "Profiles", icon: FileText },
+  { href: "/dashboard/admin/matchmakers", label: "Matchmakers", icon: Award },
+  { href: "/dashboard/admin/reports", label: "Reports", icon: AlertTriangle },
+  { href: "/dashboard/admin/communities", label: "Communities", icon: Building2 },
+  { href: "/dashboard/admin/introductions", label: "Introductions", icon: Heart },
+  { href: "/dashboard/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+  { href: "/dashboard/admin/audit-log", label: "Audit Log", icon: Activity },
+  { href: "/dashboard/admin/settings", label: "Settings", icon: SlidersHorizontal },
 ];
 
-export function DashboardSidebar() {
+export function DashboardSidebar({ onMobileClose }: { onMobileClose?: () => void }) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
   const { data: session } = useSession();
@@ -44,12 +57,12 @@ export function DashboardSidebar() {
   return (
     <aside
       className={cn(
-        "flex flex-col border-r bg-card transition-all duration-300 ease-in-out",
+        "flex flex-col border-r bg-card transition-all duration-300 ease-in-out h-full",
         collapsed ? "w-16" : "w-64"
       )}
     >
       {/* Logo */}
-      <div className={cn("flex items-center h-16 px-4 border-b", collapsed ? "justify-center" : "justify-between")}>
+      <div className={cn("flex items-center h-16 px-4 border-b shrink-0", collapsed ? "justify-center" : "justify-between")}>
         {!collapsed && (
           <Link href="/" className="flex items-center gap-2">
             <Heart className="h-5 w-5 text-brand-600 fill-brand-600 shrink-0" />
@@ -57,18 +70,38 @@ export function DashboardSidebar() {
           </Link>
         )}
         {collapsed && <Heart className="h-5 w-5 text-brand-600 fill-brand-600" />}
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={cn("p-1 rounded hover:bg-muted text-muted-foreground", collapsed && "mx-auto")}
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-        </button>
+        <div className="flex items-center gap-1">
+          {/* Mobile close button */}
+          {onMobileClose && !collapsed && (
+            <button
+              onClick={onMobileClose}
+              className="md:hidden p-1 rounded hover:bg-muted text-muted-foreground"
+              aria-label="Close navigation"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          )}
+          {/* Desktop collapse toggle */}
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            className={cn("hidden md:flex p-1 rounded hover:bg-muted text-muted-foreground", collapsed && "mx-auto")}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-1">
         {navItems.map((item) => (
-          <SidebarLink key={item.href} {...item} collapsed={collapsed} active={pathname === item.href} />
+          <SidebarLink
+            key={item.href}
+            {...item}
+            collapsed={collapsed}
+            active={item.exact ? pathname === item.href : pathname.startsWith(item.href)}
+            onNavigate={onMobileClose}
+          />
         ))}
 
         {isMatchmaker && (
@@ -76,7 +109,7 @@ export function DashboardSidebar() {
             <Separator className="my-3" />
             {!collapsed && <p className="px-3 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Matchmaker</p>}
             {matchmakerItems.map((item) => (
-              <SidebarLink key={item.href} {...item} collapsed={collapsed} active={pathname.startsWith(item.href)} />
+              <SidebarLink key={item.href} {...item} collapsed={collapsed} active={pathname.startsWith(item.href)} onNavigate={onMobileClose} />
             ))}
           </>
         )}
@@ -86,15 +119,15 @@ export function DashboardSidebar() {
             <Separator className="my-3" />
             {!collapsed && <p className="px-3 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Admin</p>}
             {adminItems.map((item) => (
-              <SidebarLink key={item.href} {...item} collapsed={collapsed} active={pathname.startsWith(item.href)} />
+              <SidebarLink key={item.href} {...item} collapsed={collapsed} active={pathname.startsWith(item.href)} onNavigate={onMobileClose} />
             ))}
           </>
         )}
       </nav>
 
       {/* User + settings */}
-      <div className="border-t p-2 space-y-1">
-        <SidebarLink href="/dashboard/settings" label="Settings" icon={Settings} collapsed={collapsed} active={pathname === "/dashboard/settings"} />
+      <div className="border-t p-2 space-y-1 shrink-0">
+        <SidebarLink href="/dashboard/settings" label="Settings" icon={Settings} collapsed={collapsed} active={pathname === "/dashboard/settings"} onNavigate={onMobileClose} />
         <button
           onClick={() => signOut({ callbackUrl: "/" })}
           className={cn(
@@ -125,13 +158,14 @@ export function DashboardSidebar() {
 }
 
 function SidebarLink({
-  href, label, icon: Icon, collapsed, active,
+  href, label, icon: Icon, collapsed, active, exact: _exact, onNavigate,
 }: {
-  href: string; label: string; icon: React.ElementType; collapsed: boolean; active: boolean;
+  href: string; label: string; icon: React.ElementType; collapsed: boolean; active: boolean; exact?: boolean; onNavigate?: () => void;
 }) {
   return (
     <Link
       href={href}
+      onClick={onNavigate}
       className={cn(
         "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
         active

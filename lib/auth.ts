@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import Credentials from "next-auth/providers/credentials";
 import { db } from "@/lib/db";
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 
@@ -47,6 +48,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!parsed.success) return null;
 
         const { email, password } = parsed.data;
+
+        // Rate limit: 10 login attempts per hour per email address
+        const rl = await rateLimit(getRateLimitKey("login", email.toLowerCase()), 10, 60 * 60);
+        if (!rl.success) return null;
 
         const user = await db.user.findUnique({
           where: { email: email.toLowerCase() },

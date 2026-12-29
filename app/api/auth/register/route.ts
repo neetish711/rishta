@@ -4,16 +4,32 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { RoleType } from "@prisma/client";
 import { createAuditLog } from "@/lib/permissions";
+import { rateLimit, getRateLimitKey } from "@/lib/rate-limit";
 
 const schema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email(),
   phone: z.string().optional(),
-  password: z.string().min(8),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .regex(/[A-Z]/, "Must contain an uppercase letter")
+    .regex(/[0-9]/, "Must contain a number")
+    .regex(/[^A-Za-z0-9]/, "Must contain a special character"),
   registrationAs: z.enum(["INDIVIDUAL", "MATCHMAKER", "FAMILY_REPRESENTATIVE"]),
 });
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 5 registrations per hour per IP
+  const ip = req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip") ?? "unknown";
+  const rl = await rateLimit(getRateLimitKey("register", ip), 5, 60 * 60);
+  if (!rl.success) {
+    return NextResponse.json(
+      { error: "Too many registration attempts. Please try again later." },
+      { status: 429 }
+    );
+  }
+
   try {
     const body = await req.json();
     const data = schema.parse(body);
