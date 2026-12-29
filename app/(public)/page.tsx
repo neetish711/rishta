@@ -5,8 +5,29 @@ import {
   Heart, Shield, Users, Award, ArrowRight, CheckCircle2,
   UserCheck, Star, Layers, Lock, UserRound
 } from "lucide-react";
+import { db } from "@/lib/db";
 
-export default function HomePage() {
+async function getSettings() {
+  return db.platformSettings.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton" },
+    update: {},
+    select: {
+      heroBadge: true,
+      heroHeading: true,
+      heroTagline: true,
+      heroCTAPrimary: true,
+      heroCTASecondary: true,
+      heroSubtext: true,
+      ctaHeading: true,
+      ctaBody: true,
+    },
+  });
+}
+
+export default async function HomePage() {
+  const s = await getSettings();
+
   return (
     <div className="flex flex-col">
       {/* Hero */}
@@ -14,36 +35,36 @@ export default function HomePage() {
         <div className="container max-w-5xl">
           <div className="text-center space-y-6 animate-fade-in">
             <Badge variant="brand" className="text-xs px-3 py-1">
-              Himachali Community — Launching 2026
+              {s.heroBadge}
             </Badge>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-tight">
-              Trusted matchmaking.<br />
-              <span className="text-brand-600">Connected families.</span><br />
-              Empowered matchmakers.
+              {s.heroHeading.split(". ").map((part, i, arr) => (
+                <span key={i}>
+                  {i === 1 ? <span className="text-brand-600">{part}{i < arr.length - 1 ? ". " : ""}</span> : `${part}${i < arr.length - 1 ? ". " : ""}`}
+                  {i < arr.length - 1 && <br />}
+                </span>
+              ))}
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              A consent-first matrimonial platform where you control your profile,
-              your privacy, and who helps you in your search. For individuals,
-              families, and professional matchmakers.
+              {s.heroTagline}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button size="xl" variant="brand" asChild>
                 <Link href="/register">
-                  Create Your Profile <ArrowRight className="ml-2 h-4 w-4" />
+                  {s.heroCTAPrimary} <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
               <Button size="xl" variant="outline" asChild>
                 <Link href="/for-matchmakers">
-                  For Matchmakers
+                  {s.heroCTASecondary}
                 </Link>
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Free to register. No profile published without your consent.
+              {s.heroSubtext}
             </p>
           </div>
         </div>
-        {/* Decorative elements */}
         <div className="absolute top-20 left-10 w-32 h-32 bg-brand-100 rounded-full blur-3xl opacity-40 -z-10" />
         <div className="absolute bottom-10 right-10 w-48 h-48 bg-brand-200 rounded-full blur-3xl opacity-30 -z-10" />
       </section>
@@ -122,7 +143,6 @@ export default function HomePage() {
             <h2 className="text-3xl font-bold tracking-tight">Built for everyone in the journey</h2>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
-            {/* Individuals */}
             <div className="bg-card rounded-xl border p-6 space-y-4">
               <div className="w-10 h-10 bg-brand-100 rounded-lg flex items-center justify-center">
                 <UserRound className="h-5 w-5 text-brand-600" />
@@ -147,7 +167,6 @@ export default function HomePage() {
               </Button>
             </div>
 
-            {/* Matchmakers */}
             <div className="bg-card rounded-xl border-2 border-brand-200 p-6 space-y-4 relative">
               <Badge variant="brand" className="absolute -top-3 left-6 text-xs">Most popular</Badge>
               <div className="w-10 h-10 bg-brand-200 rounded-lg flex items-center justify-center">
@@ -173,7 +192,6 @@ export default function HomePage() {
               </Button>
             </div>
 
-            {/* Communities */}
             <div className="bg-card rounded-xl border p-6 space-y-4">
               <div className="w-10 h-10 bg-brand-100 rounded-lg flex items-center justify-center">
                 <Layers className="h-5 w-5 text-brand-600" />
@@ -260,11 +278,8 @@ export default function HomePage() {
       {/* CTA */}
       <section className="py-20 bg-brand-700 text-white">
         <div className="container max-w-3xl text-center space-y-6">
-          <h2 className="text-3xl font-bold">Ready to start your search?</h2>
-          <p className="text-brand-200">
-            Join the platform that respects your privacy, empowers your matchmaker,
-            and puts your community at the centre.
-          </p>
+          <h2 className="text-3xl font-bold">{s.ctaHeading}</h2>
+          <p className="text-brand-200">{s.ctaBody}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button size="xl" className="bg-white text-brand-700 hover:bg-brand-50" asChild>
               <Link href="/register">
@@ -284,4 +299,3 @@ export default function HomePage() {
     </div>
   );
 }
-

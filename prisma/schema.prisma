@@ -1420,3 +1420,69 @@ model RateLimitEntry {
 
   @@index([resetAt])
 }
+
+// ============================================================
+// PLATFORM SETTINGS (singleton — id = "singleton")
+// ============================================================
+
+model PlatformSettings {
+  id                   String   @id @default("singleton")
+
+  // Site identity
+  appName              String   @default("Rishta")
+  appTagline           String   @default("A consent-first matrimonial platform")
+  appDescription       String   @default("Trusted matchmaking. Connected families. Empowered matchmakers.")
+  supportEmail         String   @default("support@rishta.dev")
+  supportPhone         String?
+  businessAddress      String?
+  logoUrl              String?
+
+  // Homepage hero
+  heroBadge            String   @default("Himachali Community — Launching 2026")
+  heroHeading          String   @default("Trusted matchmaking. Connected families. Empowered matchmakers.")
+  heroTagline          String   @default("A consent-first matrimonial platform where you control your profile, your privacy, and who helps you in your search.")
+  heroCTAPrimary       String   @default("Create Your Profile")
+  heroCTASecondary     String   @default("For Matchmakers")
+  heroSubtext          String   @default("Free to register. No profile published without your consent.")
+  ctaHeading           String   @default("Ready to start your search?")
+  ctaBody              String   @default("Join the platform that respects your privacy, empowers your matchmaker, and puts your community at the centre.")
+
+  // Social links
+  socialTwitter        String?
+  socialInstagram      String?
+  socialFacebook       String?
+  socialLinkedIn       String?
+  socialYouTube        String?
+
+  // Feature flags
+  enableRegistration   Boolean  @default(true)
+  enablePayments       Boolean  @default(false)
+  enableMessaging      Boolean  @default(true)
+  enableCommunities    Boolean  @default(true)
+
+  // Operational settings
+  maintenanceMode      Boolean  @default(false)
+  maintenanceMessage   String?
+  introductionExpiryDays Int    @default(30)
+
+  updatedAt            DateTime @updatedAt
+  updatedBy            String?
+}
+
+// ============================================================
+// CMS — STATIC PAGE CONTENT
+// ============================================================
+
+model SiteContent {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  body        String
+  metaTitle   String?
+  metaDesc    String?
+  isPublished Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+  updatedBy   String?
+
+  @@index([slug])
+}

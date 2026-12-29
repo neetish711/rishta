@@ -5,9 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { ChevronLeft, Settings, Shield, Bell, Eye, Users, Info } from "lucide-react";
-import { AdminSettingsForm } from "@/components/admin/settings-form";
+import { ChevronLeft, Settings, Shield, Info } from "lucide-react";
+import { PlatformSettingsForm } from "@/components/admin/platform-settings-form";
 
 export const metadata = { title: "Platform Settings — Admin" };
 
@@ -20,12 +19,11 @@ export default async function AdminSettingsPage() {
   });
   if (!isAdmin) redirect("/dashboard");
 
-  // Count stats for context
-  const [userCount, profileCount, matchmakerCount] = await Promise.all([
-    db.user.count({ where: { isActive: true } }),
-    db.matrimonialProfile.count({ where: { status: "ACTIVE" } }),
-    db.matchmakerProfile.count({ where: { status: "ACTIVE" } }),
-  ]);
+  const settings = await db.platformSettings.upsert({
+    where: { id: "singleton" },
+    create: { id: "singleton" },
+    update: {},
+  });
 
   return (
     <div className="max-w-3xl space-y-5">
@@ -40,35 +38,26 @@ export default async function AdminSettingsPage() {
             <Settings className="h-6 w-6 text-brand-500" /> Platform Settings
           </h1>
           <p className="text-muted-foreground text-sm">
-            Configuration for the Rishta matrimonial platform.
+            All settings persist to the database immediately on save.
           </p>
         </div>
       </div>
 
-      {/* Platform Stats Summary */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-lg border p-3 text-center">
-          <p className="text-2xl font-bold">{userCount}</p>
-          <p className="text-xs text-muted-foreground">Active Users</p>
-        </div>
-        <div className="rounded-lg border p-3 text-center">
-          <p className="text-2xl font-bold">{profileCount}</p>
-          <p className="text-xs text-muted-foreground">Active Profiles</p>
-        </div>
-        <div className="rounded-lg border p-3 text-center">
-          <p className="text-2xl font-bold">{matchmakerCount}</p>
-          <p className="text-xs text-muted-foreground">Active Matchmakers</p>
-        </div>
-      </div>
+      {/* Settings form */}
+      <Card>
+        <CardContent className="p-5">
+          <PlatformSettingsForm initial={settings} />
+        </CardContent>
+      </Card>
 
-      {/* Environment Info */}
+      {/* Environment info */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Info className="h-4 w-4" /> Environment Configuration
           </CardTitle>
           <CardDescription>
-            Runtime configuration from environment variables.
+            Infrastructure settings that must be changed via environment variables.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
@@ -85,73 +74,12 @@ export default async function AdminSettingsPage() {
             </Badge>
           </div>
           <div className="flex items-center justify-between py-1.5">
-            <span className="text-muted-foreground">Rate Limiting</span>
-            <Badge variant="info" className="text-xs">
-              Database-backed
-            </Badge>
-          </div>
-          <div className="flex items-center justify-between py-1.5">
-            <span className="text-muted-foreground">File Storage</span>
-            <Badge variant="info" className="text-xs">
-              Local disk (configure S3 for production)
-            </Badge>
-          </div>
-          <div className="flex items-center justify-between py-1.5">
             <span className="text-muted-foreground">Database</span>
             <Badge variant="success" className="text-xs">Connected</Badge>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Feature Flags */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Eye className="h-4 w-4" /> Feature Availability
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <FeatureRow label="User Registration" enabled={process.env.ENABLE_REGISTRATION !== "false"} />
-          <FeatureRow label="Payment Processing" enabled={process.env.ENABLE_PAYMENTS === "true"} />
-          <FeatureRow label="Email Verification" enabled={!!process.env.SMTP_HOST} />
-          <FeatureRow label="Community Features" enabled />
-          <FeatureRow label="Matchmaker Features" enabled />
-          <FeatureRow label="Introduction System" enabled />
-          <FeatureRow label="Messaging" enabled />
-          <Separator />
-          <p className="text-xs text-muted-foreground">
-            Feature flags are controlled via environment variables. See <code>.env.example</code> for all available options.
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Introduction Settings */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Bell className="h-4 w-4" /> Introduction & Matching Settings
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AdminSettingsForm />
-        </CardContent>
-      </Card>
-
-      {/* Security */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Shield className="h-4 w-4" /> Security Configuration
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
           <div className="flex items-center justify-between py-1.5">
             <span className="text-muted-foreground">Session Strategy</span>
             <Badge variant="default" className="text-xs">JWT</Badge>
-          </div>
-          <div className="flex items-center justify-between py-1.5">
-            <span className="text-muted-foreground">Password Hashing</span>
-            <Badge variant="default" className="text-xs">bcrypt cost 12</Badge>
           </div>
           <div className="flex items-center justify-between py-1.5">
             <span className="text-muted-foreground">Rate Limiting</span>
@@ -169,37 +97,23 @@ export default async function AdminSettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Admin Accounts */}
+      {/* Security notes */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <Users className="h-4 w-4" /> Admin Account Management
+            <Shield className="h-4 w-4" /> Security Configuration
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Admin role assignments are managed via the user management interface. Admin permissions
-            cannot be granted through this UI for security reasons — use the database or server-side
-            seeding for initial admin setup.
-          </p>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/dashboard/admin/users?role=PLATFORM_ADMIN">
-              View Admin Users
-            </Link>
-          </Button>
+        <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <p>Password hashing uses bcrypt cost 12. Session tokens are JWT-signed and stored in HTTP-only cookies.</p>
+          <p>Admin accounts cannot be created from this UI for security — use the database seed or CLI for initial admin setup.</p>
+          <div className="pt-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/dashboard/admin/users?role=PLATFORM_ADMIN">View Admin Users</Link>
+            </Button>
+          </div>
         </CardContent>
       </Card>
-    </div>
-  );
-}
-
-function FeatureRow({ label, enabled }: { label: string; enabled: boolean }) {
-  return (
-    <div className="flex items-center justify-between py-1.5">
-      <span className="text-muted-foreground">{label}</span>
-      <Badge variant={enabled ? "success" : "warning"} className="text-xs">
-        {enabled ? "Enabled" : "Disabled"}
-      </Badge>
     </div>
   );
 }

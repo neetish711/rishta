@@ -5,9 +5,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, CreditCard, TrendingUp, AlertCircle } from "lucide-react";
+import { ChevronLeft, CreditCard, TrendingUp } from "lucide-react";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { subDays } from "date-fns";
+import { PlansPanel } from "@/components/admin/plans-panel";
 
 export const metadata = { title: "Subscription Administration — Admin" };
 
@@ -27,7 +28,7 @@ export default async function AdminSubscriptionsPage({
   if (!isAdmin) redirect("/dashboard");
 
   const sp = await searchParams;
-  const tab = sp.tab ?? "subscriptions";
+  const tab = sp.tab ?? "plans";
   const page = Math.max(1, parseInt(sp.page ?? "1", 10));
   const skip = (page - 1) * PAGE_SIZE;
 
@@ -130,39 +131,10 @@ export default async function AdminSubscriptionsPage({
         </Card>
       </div>
 
-      {/* Plan summary */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <TrendingUp className="h-4 w-4" /> Available Plans
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {plans.length === 0 ? (
-            <div className="flex items-center gap-2 p-3 text-sm text-amber-600 bg-amber-50 rounded">
-              <AlertCircle className="h-4 w-4" />
-              No plans configured. Run the seed script to add default plans.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {plans.map((plan) => (
-                <div key={plan.id} className="border rounded-lg p-3 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">{plan.name}</span>
-                    <Badge variant="default" className="text-xs">{plan.type.replace(/_/g, " ")}</Badge>
-                  </div>
-                  <p className="text-lg font-bold mt-1">{formatCurrency(plan.priceInr)}</p>
-                  <p className="text-xs text-muted-foreground">{plan.durationDays} days</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
       {/* Tabs */}
       <div className="flex gap-2">
         {[
+          { key: "plans", label: `Manage Plans` },
           { key: "subscriptions", label: `Subscriptions (${totalSubs})` },
           { key: "payments", label: `Payments (${totalPayments})` },
         ].map((t) => (
@@ -177,6 +149,20 @@ export default async function AdminSubscriptionsPage({
           </Link>
         ))}
       </div>
+
+      {/* Plans management tab */}
+      {tab === "plans" && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <TrendingUp className="h-4 w-4" /> Subscription Plans
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PlansPanel initial={plans} />
+          </CardContent>
+        </Card>
+      )}
 
       {/* Subscriptions table */}
       {tab === "subscriptions" && (

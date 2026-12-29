@@ -897,6 +897,148 @@ async function main() {
     },
   });
 
+  // ============================================================
+  // PLATFORM SETTINGS — DEFAULT SINGLETON
+  // ============================================================
+  await db.platformSettings.upsert({
+    where: { id: "singleton" },
+    update: {},
+    create: {
+      id: "singleton",
+      appName: "Rishta",
+      appTagline: "A consent-first matrimonial platform",
+      appDescription: "Trusted matchmaking. Connected families. Empowered matchmakers.",
+      supportEmail: "support@rishta.dev",
+      heroBadge: "Himachali Community — Launching 2026",
+      heroHeading: "Trusted matchmaking. Connected families. Empowered matchmakers.",
+      heroTagline: "A consent-first matrimonial platform where you control your profile, your privacy, and who helps you in your search.",
+      heroCTAPrimary: "Create Your Profile",
+      heroCTASecondary: "For Matchmakers",
+      heroSubtext: "Free to register. No profile published without your consent.",
+      ctaHeading: "Ready to start your search?",
+      ctaBody: "Join the platform that respects your privacy, empowers your matchmaker, and puts your community at the centre.",
+      enableRegistration: true,
+      enablePayments: false,
+      enableMessaging: true,
+      enableCommunities: true,
+      maintenanceMode: false,
+      introductionExpiryDays: 30,
+    },
+  });
+
+  // ============================================================
+  // SITE CONTENT — DEFAULT CMS PAGES
+  // ============================================================
+  const cmsPages = [
+    {
+      slug: "about",
+      title: "About Rishta",
+      body: `<h2>Our Mission</h2>
+<p>Rishta was built to bridge the gap between modern privacy expectations and the deep community tradition of matchmaking in Indian communities. We believe that technology should serve people, not replace the nuanced human judgment that makes matchmaking meaningful.</p>
+<p>We started with Himachali communities because we understand them — the gotra traditions, the district-based networks, the role of experienced matchmakers who know families across generations. But the platform is designed from the ground up to serve any community.</p>
+<h2>Platform Values</h2>
+<ul>
+  <li><strong>Consent First</strong> — Profiles are never published without the individual's explicit consent.</li>
+  <li><strong>Privacy by Design</strong> — Contact details are protected and shared only when both parties agree.</li>
+  <li><strong>Matchmaker Respect</strong> — Matchmakers collaborate, not compete. Notes are private.</li>
+  <li><strong>Community First</strong> — Platform configured around communities, not imposed on them.</li>
+</ul>
+<h2>Legal &amp; Compliance Notice</h2>
+<p>Rishta is built with awareness of India's Digital Personal Data Protection (DPDP) Act 2023. Formal legal review under DPDP and other applicable laws is required before a public launch. This platform is currently in beta.</p>`,
+      metaTitle: "About Us",
+      metaDesc: "Learn about Rishta — a consent-first matrimonial platform built for Indian communities.",
+    },
+    {
+      slug: "privacy",
+      title: "Privacy Policy",
+      body: `<p class="text-muted-foreground text-sm">Last updated: December 2024 — Beta version. Subject to revision before public launch.</p>
+<div class="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+  <p class="text-sm text-amber-800"><strong>Beta Notice:</strong> Formal legal review under India's DPDP Act 2023 is required before public launch.</p>
+</div>
+<h2>What data we collect</h2>
+<ul>
+  <li><strong>Account data:</strong> Name, email address, phone number, password (hashed)</li>
+  <li><strong>Profile data:</strong> Personal, educational, and family information you choose to provide</li>
+  <li><strong>Interaction data:</strong> Introductions, shortlists, messages, notifications</li>
+  <li><strong>Consent records:</strong> When and how you consented to publishing your profile</li>
+  <li><strong>Audit logs:</strong> Actions taken on your account for security and dispute resolution</li>
+</ul>
+<h2>How we use your data</h2>
+<ul>
+  <li>To provide matching and introduction services</li>
+  <li>To allow matchmakers you authorise to manage your profile</li>
+  <li>To send notifications about introductions and account activity</li>
+  <li>To investigate reports and resolve disputes</li>
+  <li>To comply with applicable legal obligations</li>
+</ul>
+<h2>Your consent and control</h2>
+<p>Your matrimonial profile is never shown to other users until you explicitly consent to publishing it. You can withdraw consent at any time.</p>
+<h2>Data sharing</h2>
+<p>We do not sell your data. We share it only with matchmakers you explicitly authorise, service providers necessary to operate the platform, and law enforcement when legally required.</p>
+<h2>Contact</h2>
+<p>For privacy inquiries: privacy@rishta.dev</p>`,
+      metaTitle: "Privacy Policy",
+      metaDesc: "How Rishta collects, uses, and protects your personal data.",
+    },
+    {
+      slug: "terms",
+      title: "Terms of Service",
+      body: `<p class="text-muted-foreground text-sm">Last updated: December 2024 — Beta version.</p>
+<div class="bg-amber-50 border border-amber-200 rounded-lg p-4 mb-6">
+  <p class="text-sm text-amber-800"><strong>Beta Notice:</strong> These terms will be revised and legally reviewed before public launch.</p>
+</div>
+<h2>Acceptance</h2>
+<p>By using Rishta, you agree to these terms. If you do not agree, do not use the platform.</p>
+<h2>Eligibility</h2>
+<ul>
+  <li>You must be at least 21 years old</li>
+  <li>You must provide accurate information</li>
+  <li>You must be legally eligible to marry under applicable law</li>
+  <li>You may not create accounts on behalf of others without their consent</li>
+</ul>
+<h2>Prohibited conduct</h2>
+<ul>
+  <li>Providing false or misleading information</li>
+  <li>Harassment, abuse, or threatening other users</li>
+  <li>Scraping, copying, or misusing platform data</li>
+  <li>Creating accounts to circumvent suspensions</li>
+</ul>
+<h2>No guarantees</h2>
+<p>Rishta does not guarantee matches, relationships, or marriages. We are a technology platform, not a marriage bureau.</p>
+<h2>Contact</h2>
+<p>For questions about these terms: legal@rishta.dev</p>`,
+      metaTitle: "Terms of Service",
+      metaDesc: "Terms and conditions for using the Rishta matrimonial platform.",
+    },
+    {
+      slug: "faq",
+      title: "Frequently Asked Questions",
+      body: `<h2>General</h2>
+<h3>What is Rishta?</h3>
+<p>Rishta is a consent-first matrimonial platform built for Indian communities. It allows individuals, families, and professional matchmakers to collaborate in the search for a suitable match, with privacy and consent built into every step.</p>
+<h3>Is Rishta free to use?</h3>
+<p>Basic registration and profile creation is free. Premium plans are available for enhanced features. See our pricing page for details.</p>
+<h2>Privacy</h2>
+<h3>Who can see my profile?</h3>
+<p>Your profile is in draft until you explicitly give consent to publish it. Even after publishing, your contact details are never visible unless both parties have accepted an introduction.</p>
+<h3>Can I delete my account?</h3>
+<p>Yes. You can request account deletion from your Settings page. All personal data will be deleted within 30 days.</p>
+<h2>Matchmakers</h2>
+<h3>How does the matchmaker system work?</h3>
+<p>You can invite a professional matchmaker to manage your profile. They can search for matches, request introductions, and coordinate on your behalf — but only within the permissions you grant them. You can revoke access at any time.</p>`,
+      metaTitle: "FAQ",
+      metaDesc: "Answers to common questions about using the Rishta matrimonial platform.",
+    },
+  ];
+
+  for (const page of cmsPages) {
+    await db.siteContent.upsert({
+      where: { slug: page.slug },
+      update: {},
+      create: { ...page, isPublished: true },
+    });
+  }
+
   console.log("✅ Seed complete!");
   console.log("\n📋 Demo credentials (development only):");
   console.log("  Admin:      admin@rishta.dev        / Admin@123");

@@ -1,4 +1,29 @@
-export default function PrivacyPage() {
+import { db } from "@/lib/db";
+
+export async function generateMetadata() {
+  const page = await db.siteContent.findUnique({ where: { slug: "privacy", isPublished: true } });
+  return {
+    title: (page?.metaTitle ?? page?.title ?? "Privacy Policy") + " — Rishta",
+    description: page?.metaDesc ?? undefined,
+  };
+}
+
+export default async function PrivacyPage() {
+  const page = await db.siteContent.findUnique({ where: { slug: "privacy", isPublished: true } });
+
+  if (page) {
+    return (
+      <div className="container-narrow py-16">
+        <h1 className="text-4xl font-bold mb-6">{page.title}</h1>
+        <div
+          className="prose prose-sm max-w-none"
+          dangerouslySetInnerHTML={{ __html: page.body }}
+        />
+      </div>
+    );
+  }
+
+  // Fallback: hardcoded default content
   return (
     <div className="container-narrow py-16 prose prose-sm max-w-none">
       <h1>Privacy Policy</h1>

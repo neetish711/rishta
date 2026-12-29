@@ -1,4 +1,29 @@
-export default function TermsPage() {
+import { db } from "@/lib/db";
+
+export async function generateMetadata() {
+  const page = await db.siteContent.findUnique({ where: { slug: "terms", isPublished: true } });
+  return {
+    title: (page?.metaTitle ?? page?.title ?? "Terms of Service") + " — Rishta",
+    description: page?.metaDesc ?? undefined,
+  };
+}
+
+export default async function TermsPage() {
+  const page = await db.siteContent.findUnique({ where: { slug: "terms", isPublished: true } });
+
+  if (page) {
+    return (
+      <div className="container-narrow py-16">
+        <h1 className="text-4xl font-bold mb-6">{page.title}</h1>
+        <div
+          className="prose prose-sm max-w-none"
+          dangerouslySetInnerHTML={{ __html: page.body }}
+        />
+      </div>
+    );
+  }
+
+  // Fallback: hardcoded default content
   return (
     <div className="container-narrow py-16 prose prose-sm max-w-none">
       <h1>Terms of Service</h1>

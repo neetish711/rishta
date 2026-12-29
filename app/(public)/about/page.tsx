@@ -1,11 +1,34 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Heart, Shield, Users, Globe } from "lucide-react";
+import { db } from "@/lib/db";
 
-export default function AboutPage() {
+export async function generateMetadata() {
+  const page = await db.siteContent.findUnique({ where: { slug: "about", isPublished: true } });
+  return {
+    title: (page?.metaTitle ?? page?.title ?? "About Us") + " — Rishta",
+    description: page?.metaDesc ?? undefined,
+  };
+}
+
+export default async function AboutPage() {
+  const page = await db.siteContent.findUnique({ where: { slug: "about", isPublished: true } });
+
+  if (page) {
+    return (
+      <div className="container-narrow py-16">
+        <h1 className="text-4xl font-bold mb-6">{page.title}</h1>
+        <div
+          className="prose prose-sm max-w-none"
+          dangerouslySetInnerHTML={{ __html: page.body }}
+        />
+      </div>
+    );
+  }
+
+  // Fallback: hardcoded default content
   return (
     <div className="container-narrow py-16 space-y-16">
-      {/* Hero */}
       <div className="text-center">
         <h1 className="text-4xl font-bold">About Rishta</h1>
         <p className="text-muted-foreground mt-4 max-w-2xl mx-auto text-lg">
@@ -14,7 +37,6 @@ export default function AboutPage() {
         </p>
       </div>
 
-      {/* Mission */}
       <div className="grid md:grid-cols-2 gap-8 items-center">
         <div>
           <h2 className="text-2xl font-bold mb-4">Our Mission</h2>
@@ -45,18 +67,12 @@ export default function AboutPage() {
         </div>
       </div>
 
-      {/* Legal Notice */}
       <div className="bg-muted/50 rounded-lg p-6 text-sm text-muted-foreground">
         <h3 className="font-semibold text-foreground mb-2">Legal &amp; Compliance Notice</h3>
         <p>
           Rishta is built with awareness of India's Digital Personal Data Protection (DPDP) Act 2023.
-          We collect only data necessary for the service, store consent records, and provide data
-          portability and deletion mechanisms. However, formal legal review under DPDP and other
-          applicable laws is required before a public launch. This platform is currently in beta.
-        </p>
-        <p className="mt-2">
-          Rishta does not guarantee matches, verify all information provided by users, or represent
-          itself as a marriage bureau. Users are responsible for conducting their own due diligence.
+          Formal legal review under DPDP and other applicable laws is required before a public launch.
+          This platform is currently in beta.
         </p>
       </div>
 

@@ -13,7 +13,7 @@ import {
   Bell, Settings, LogOut, Award, Layers, Shield,
   ChevronLeft, ChevronRight, Bookmark, CreditCard,
   FileText, AlertTriangle, Building2, Activity, SlidersHorizontal,
-  Briefcase, ClipboardList, Eye, DollarSign
+  Briefcase, ClipboardList, Eye, DollarSign, Globe
 } from "lucide-react";
 
 const navItems = [
@@ -49,6 +49,7 @@ const adminItems = [
   { href: "/dashboard/admin/communities", label: "Communities", icon: Building2 },
   { href: "/dashboard/admin/introductions", label: "Introductions", icon: Heart },
   { href: "/dashboard/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+  { href: "/dashboard/admin/cms", label: "CMS Pages", icon: Globe },
   { href: "/dashboard/admin/audit-log", label: "Audit Log", icon: Activity },
   { href: "/dashboard/admin/settings", label: "Settings", icon: SlidersHorizontal },
 ];
